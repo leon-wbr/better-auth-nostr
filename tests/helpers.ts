@@ -26,6 +26,7 @@ export const createTestAuth = (
     session,
     account,
     emailAndPassword = { enabled: false },
+    advanced,
     db = createMemoryDb(options?.modelName ?? "nostrPubkey"),
     database = memoryAdapter(db),
   }: Pick<
@@ -39,6 +40,7 @@ export const createTestAuth = (
     | "session"
     | "account"
     | "emailAndPassword"
+    | "advanced"
   > & {
     db?: MemoryDB;
   } = {},
@@ -55,7 +57,7 @@ export const createTestAuth = (
     database,
     emailAndPassword,
     plugins: [nostr(options), ...plugins],
-    advanced: { disableCSRFCheck: true },
+    advanced: { disableCSRFCheck: true, ...advanced },
   });
 };
 
