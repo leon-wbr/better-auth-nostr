@@ -3,9 +3,9 @@ name: PR title
 
 # PRs are squash-merged with the title as the commit message, so the title is what
 # release notes and version bumps are made from. Required check: "PR title".
-# pull_request_target is safe here: the job never checks out the PR's code.
+# Not pull_request_target, which GitHub blocks on public repositories by default.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened, labeled, unlabeled]
 
 permissions:
