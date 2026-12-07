@@ -71,10 +71,7 @@ const makeKey = () => {
 };
 
 describe("anonymous", () => {
-  // The plugin links on its own sign-in paths only (`/sign-in/*`, …), and
-  // Nostr sign-in is still at /nostr/login. #34 moves it to /sign-in/nostr;
-  // this flips to passing then, and `.fails` must be dropped.
-  it.fails("links the anonymous user on Nostr sign-in", async () => {
+  it("links the anonymous user on Nostr sign-in", async () => {
     const onLinkAccount = vi.fn();
     const auth = betterAuth({
       ...serverOptions,
