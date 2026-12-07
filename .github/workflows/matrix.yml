@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [22, 24]
+        node: [22, 24, 26]
         better-auth: ["1.7.0", latest]
     services:
       postgres:
@@ -41,7 +41,7 @@ jobs:
       POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -58,6 +58,7 @@ jobs:
         run: |
           version=$(npm view "better-auth@$BETTER_AUTH" version)
           peers=$(npm view "@better-auth/core@$version" peerDependencies --json)
+          # shellcheck disable=SC2016 # single quotes on purpose: the script has its own $ syntax
           list=$(PEERS="$peers" VERSION="$version" node -e '
             const { packages } = require("./package-lock.json");
             const { devDependencies, peerDependencies } = require("./package.json");
@@ -89,9 +90,9 @@ jobs:
         runtime: [bun, deno, workers]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
       - run: npm install -g npm@11.6.2
       - run: npm ci
@@ -147,9 +148,9 @@ jobs:
         working-directory: examples/${{ matrix.example }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
       - run: npm install -g npm@11.6.2
       - run: npm ci && npm run build
