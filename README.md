@@ -23,7 +23,7 @@ Most Nostr logins live in bespoke, one-off integrations. As a Better Auth plugin
 npm install better-auth better-auth-nostr
 ```
 
-Supports Better Auth `^1.7`, tested at 1.7.0 and the latest release on Node 22 and 24, Bun, Deno and Cloudflare Workers, against SQLite and Postgres. The [support matrix](https://leon-wbr.github.io/better-auth-nostr/support/) has the details.
+Supports Better Auth `^1.7`, tested at 1.7.0 and the latest release on Node 22, 24 and 26, Bun, Deno and Cloudflare Workers, against SQLite and Postgres. The [support matrix](https://leon-wbr.github.io/better-auth-nostr/support/) has the details.
 
 ## Quick start
 
