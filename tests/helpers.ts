@@ -132,8 +132,8 @@ export const createTestFetch = (
 
   const $fetch = async (path: string, init?: Record<string, any>) => {
     const headers = new Headers({ "content-type": "application/json" });
-    for (const [key, value] of Object.entries(init?.headers ?? {})) {
-      headers.set(key, String(value));
+    for (const [key, value] of new Headers(init?.headers)) {
+      headers.set(key, value);
     }
     if (cookies.size > 0) {
       headers.set(

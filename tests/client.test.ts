@@ -270,30 +270,24 @@ describe("client sign-in", () => {
       { $store },
       { baseURL: TEST_ORIGIN } as any,
     );
-    const fetchOptions = {
-      headers: { "x-trace": "1", Authorization: "Bearer from-the-caller" },
-      body: { nonce: "from-the-caller" },
-    };
+    const headers = { "x-trace": "1", Authorization: "Bearer from-the-caller" };
+    const body = { nonce: "from-the-caller" };
 
     const signedIn = await actions.signIn.nostr(
       { nsec: nsecFor(makeKeypair()) },
-      fetchOptions,
+      { headers, body },
     );
     const added = await actions.nostr.addPubkey(
       { nsec: nsecFor(makeKeypair()) },
-      fetchOptions,
+      { headers: new Headers(headers), body },
     );
 
     expect(signedIn.error).toBeNull();
     expect(added.error).toBeNull();
-    expect(seen.filter((init) => init.headers?.authorization)).toEqual([
-      expect.objectContaining({
-        headers: expect.objectContaining({ "x-trace": "1" }),
-      }),
-      expect.objectContaining({
-        headers: expect.objectContaining({ "x-trace": "1" }),
-      }),
-    ]);
+    const signed = seen
+      .map((init) => new Headers(init.headers))
+      .filter((sent) => sent.get("authorization")?.startsWith("Nostr "));
+    expect(signed.map((sent) => sent.get("x-trace"))).toEqual(["1", "1"]);
   });
 });
 
