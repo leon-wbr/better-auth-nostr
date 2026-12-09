@@ -16,6 +16,7 @@ const net = vi.hoisted(() => ({
   relayEvent: null as unknown,
   addresses: [{ address: "93.184.215.14", family: 4 }],
   lookups: [] as string[],
+  hangLookup: false,
 }));
 
 vi.mock("nostr-tools/pool", () => ({
@@ -30,6 +31,7 @@ vi.mock("nostr-tools/pool", () => ({
 vi.mock("node:dns/promises", () => ({
   lookup: async (host: string) => {
     net.lookups.push(host);
+    if (net.hangLookup) return new Promise(() => {});
     return net.addresses;
   },
 }));
@@ -45,6 +47,7 @@ beforeEach(() => {
   net.relayEvent = null;
   net.addresses = [{ address: "93.184.215.14", family: 4 }];
   net.lookups = [];
+  net.hangLookup = false;
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -146,6 +149,14 @@ describe("verifyNip05", () => {
     );
 
     expect(await verify("alice@example.com", { timeoutMs: 20 })).toBeNull();
+  });
+
+  it("gives up when the DNS lookup outlasts the timeout", async () => {
+    serve({ alice: PUBKEY });
+    net.hangLookup = true;
+
+    expect(await verify("alice@example.com", { timeoutMs: 20 })).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("refuses a response over the size cap", async () => {

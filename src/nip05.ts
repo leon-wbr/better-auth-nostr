@@ -7,20 +7,33 @@ import { NIP05_REGEX } from "nostr-tools/nip05";
 export const DEFAULT_NIP05_TIMEOUT_MS = 5_000;
 const MAX_RESPONSE_BYTES = 256 * 1024;
 
+/** Rejects once `signal` aborts; `dns.lookup` takes no signal of its own. */
+const aborted = (signal: AbortSignal) =>
+  new Promise<never>((_, reject) => {
+    signal.throwIfAborted();
+    signal.addEventListener("abort", () => reject(signal.reason), {
+      once: true,
+    });
+  });
+
 /**
  * Whether a host resolves to an address Better Auth's host classifier does not
  * count as public (loopback, private, link-local, CGNAT, multicast, reserved),
- * or `null` without `node:dns` (Workers, Deno Deploy), where `allowedDomains`
- * is the only boundary. The fetch resolves the host again, so DNS rebinding
- * can still get past it.
+ * or `null` without `node:dns` (Deno Deploy, Workers without `nodejs_compat`),
+ * where `allowedDomains` is the only boundary. The lookup gives up at
+ * `signal`, but `getaddrinfo` keeps its libuv thread until the resolver does.
+ * The fetch resolves the host again, so DNS rebinding can still get past it.
  */
 const loadPrivateHostCheck = async () => {
   try {
     const { lookup } = await import("node:dns/promises");
-    return async (host: string) =>
-      (await lookup(host, { all: true })).some(
-        ({ address }) => !isPublicRoutableHost(address),
-      );
+    return async (host: string, signal: AbortSignal) => {
+      const addresses = await Promise.race([
+        lookup(host, { all: true }),
+        aborted(signal),
+      ]);
+      return addresses.some(({ address }) => !isPublicRoutableHost(address));
+    };
   } catch {
     return null;
   }
@@ -72,13 +85,14 @@ export const verifyNip05 = async (
     const { literal, kind } = classifyHost(url.hostname);
     if (literal !== "fqdn" || kind !== "public") return null;
     privateHostCheck ??= loadPrivateHostCheck();
-    if (await (await privateHostCheck)?.(url.hostname)) return null;
+    const signal = AbortSignal.timeout(timeoutMs);
+    if (await (await privateHostCheck)?.(url.hostname, signal)) return null;
 
     url.searchParams.set("name", name);
     const res = await fetch(url, {
       redirect: "manual",
       headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(timeoutMs),
+      signal,
     });
     if (res.status !== 200 || !res.body) return null;
     const text = await readCapped(res.body);
