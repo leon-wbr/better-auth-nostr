@@ -25,7 +25,7 @@ Everything is driven by shell environment variables, so each scenario is a one-l
 | `BETTER_AUTH_URL` | `http://localhost:5173` | The `baseURL` the server validates NIP-98 events against, and the one the client signs with. |
 | `AUTH_BASE_PATH` | `/api/auth` | Where Better Auth is mounted. `/auth` is pre-registered as a second route, so `AUTH_BASE_PATH=/auth` works without touching `app/routes.ts`. |
 | `AUTH_DB_FILE` | `local.db` | SQLite file path. Point it somewhere else for a throwaway run. |
-| `NOSTR_NONCE_TTL_MS` | 5 minutes | Nonce lifetime. Set it to `1` to make every nonce arrive expired. |
+| `NOSTR_NONCE_EXPIRES_IN` | 300 | Nonce lifetime in seconds. Set it to `0.001` to make every nonce arrive expired. |
 | `AUTH_RATE_LIMIT` | `false` | Better Auth disables rate limiting in development; set `true` to exercise it. |
 
 ## What to test
@@ -50,7 +50,7 @@ Both paths require a working relay, so they are the one part of this example tha
 
 **The multi-tab nonce trap.** Open two tabs, start a sign-in in each with the *same* key, and submit the first one. Nonces are keyed per pubkey and consuming one deletes every row for that key, so the second tab's nonce was already orphaned by the first tab's request — expect both to fail with "Invalid or expired nonce". A plain refresh-then-retry reproduces it too. Worth deciding whether that behaviour is acceptable before release.
 
-**Expired nonces.** Run with `NOSTR_NONCE_TTL_MS=1` and sign in. The request should fail with "Invalid or expired nonce" rather than succeeding.
+**Expired nonces.** Run with `NOSTR_NONCE_EXPIRES_IN=0.001` and sign in. The request should fail with "Invalid or expired nonce" rather than succeeding.
 
 **A non-default mount path.** Run with `AUTH_BASE_PATH=/auth`. Sign-in should keep working, because both sides derive the signing URL from the same variable. Change only one side to see it break.
 

@@ -63,6 +63,48 @@ describe("disableSignUp", () => {
   });
 });
 
+describe("nonceExpiresIn", () => {
+  const signInAfter = async (options: NostrOptions, ms: number) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const auth = createTestAuth(options);
+      const keypair = makeKeypair();
+      const nonce = await issueNonce(auth, keypair);
+      vi.setSystemTime(Date.now() + ms);
+      return await auth.api.signInNostr({
+        body: { nonce },
+        headers: new Headers({
+          authorization: await signLoginToken(keypair, nonce),
+        }),
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+  const expired = { body: { code: "NOSTR_INVALID_NONCE" } };
+
+  it("is the nonce's lifetime in seconds", async () => {
+    await expect(
+      signInAfter({ nonceExpiresIn: 60 }, 59_000),
+    ).resolves.toBeDefined();
+    await expect(
+      signInAfter({ nonceExpiresIn: 60 }, 60_001),
+    ).rejects.toMatchObject(expired);
+  });
+
+  it("wins over the deprecated nonceTtlMs", async () => {
+    await expect(
+      signInAfter({ nonceExpiresIn: 60, nonceTtlMs: 600_000 }, 60_001),
+    ).rejects.toMatchObject(expired);
+  });
+
+  it("warns that nonceTtlMs is deprecated", async () => {
+    expect(await initWarnings({ nonceTtlMs: 60_000 })).toEqual([
+      expect.stringMatching(/nonceTtlMs.*deprecated.*nonceExpiresIn/),
+    ]);
+  });
+});
+
 describe("schema option", () => {
   const renamed = {
     nostrPubkey: {

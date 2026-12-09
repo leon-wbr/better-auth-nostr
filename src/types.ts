@@ -58,10 +58,13 @@ export interface NostrOptions extends RelayOptions {
   /** @deprecated Use `schema.nostrPubkey.modelName`; removed in 1.0. */
   modelName?: string;
   /**
-   * How long an issued nonce stays valid, in milliseconds.
+   * How long an issued nonce stays valid, in seconds, like Better Auth's
+   * `expiresIn` options.
    *
-   * @defaultValue 300000 (5 minutes)
+   * @defaultValue 300 (5 minutes)
    */
+  nonceExpiresIn?: number;
+  /** @deprecated Use `nonceExpiresIn`, in seconds; removed in 1.0. */
   nonceTtlMs?: number;
   /**
    * Your own nonce generator. Each call must return a fresh value of 8–249

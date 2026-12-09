@@ -188,7 +188,8 @@ The server options of `nostr(options?)`. All are optional.
 | `schema.nostrPubkey.fields.createdAt?` | `string` | `...` | - |
 | `schema.nostrPubkey.fields.lastUsedAt?` | `string` | `...` | - |
 | <a id="property-modelname"></a> ~~`modelName?`~~ | `string` | `undefined` | **Deprecated** Use `schema.nostrPubkey.modelName`; removed in 1.0. |
-| <a id="property-noncettlms"></a> `nonceTtlMs?` | `number` | `300000 (5 minutes)` | How long an issued nonce stays valid, in milliseconds. |
+| <a id="property-nonceexpiresin"></a> `nonceExpiresIn?` | `number` | `300 (5 minutes)` | How long an issued nonce stays valid, in seconds, like Better Auth's `expiresIn` options. |
+| <a id="property-noncettlms"></a> ~~`nonceTtlMs?`~~ | `number` | `undefined` | **Deprecated** Use `nonceExpiresIn`, in seconds; removed in 1.0. |
 | <a id="property-getnonce"></a> `getNonce?` | () => `Promise`\<`string`\> | `16 random bytes as hex` | Your own nonce generator. Each call must return a fresh value of 8–249 characters from `[A-Za-z0-9_-]`; anything else makes `/nostr/nonce` fail. |
 | <a id="property-generateemail"></a> `generateEmail?` | (`npub`, `pubkey`) => `string` \| `Promise`\<`string`\> | `npub1…@nostr.placeholder.invalid` | The email of a user created at sign-in, sync or async. Receives the npub and the hex pubkey. |
 | <a id="property-fields"></a> ~~`fields?`~~ | `object` | `undefined` | **Deprecated** Use `schema.nostrPubkey.fields`; removed in 1.0. |
@@ -335,7 +336,7 @@ Builds the actions `nostrClient` installs; for wiring them into a custom client.
 | ------ | ------ |
 | `signIn` | \{ `nostr`: (`signInOptions?`, `fetchOptions?`) => `Promise`\<`Error$1`\<`ServerError`\> \| `Data`\<\{ `session`: \{ `userId`: `string`; `expiresAt`: `Date`; `token`: `string`; `ipAddress?`: `string` \| `null`; `userAgent?`: `string` \| `null`; `id`: `string`; `createdAt`: `Date`; `updatedAt`: `Date`; \}; `user`: \{ `id`: `string`; `createdAt`: `Date`; `updatedAt`: `Date`; `email`: `string`; `emailVerified`: `boolean`; `name`: `string`; `image?`: `string` \| `null`; \}; \}\>\>; \} |
 | `nostr` | \{ `addPubkey`: (`addOptions?`, `fetchOptions?`) => `Promise`\<`Error$1`\<`ServerError`\> \| `Data`\<\{ `pubkey`: [`NostrPubkey`](#nostrpubkey); \}\>\>; `signEvent`: (`template`, `source?`) => `Promise`\<`ActionResult`\<`NostrEvent`\>\>; `getProfile`: (`input`, `callOptions?`) => `Promise`\<`ActionResult`\<[`NostrProfile`](#nostrprofile) \| `null`\>\>; \} |
-| `$Infer` | \{ `Nostr`: [`NostrPubkey`](#nostrpubkey); \} |
+| `$Infer` | \{ `NostrPubkey`: [`NostrPubkey`](#nostrpubkey); `Nostr`: [`NostrPubkey`](#nostrpubkey); \} |
 
 ***
 
