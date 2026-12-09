@@ -271,7 +271,7 @@ describe("client sign-in", () => {
       { baseURL: TEST_ORIGIN } as any,
     );
     const fetchOptions = {
-      headers: { "x-trace": "1" },
+      headers: { "x-trace": "1", Authorization: "Bearer from-the-caller" },
       body: { nonce: "from-the-caller" },
     };
 
