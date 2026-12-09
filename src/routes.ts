@@ -92,12 +92,12 @@ const verifyNip98Request = async (
     throw APIError.from("BAD_REQUEST", NOSTR_ERROR_CODES.NOSTR_INVALID_TOKEN);
   });
 
-  // Checked here, not left to nostr-tools, which accepts any future date
-  // before 2.25.
+  // Checked here against the constant the client shares, with nostr-tools'
+  // rounding, so the window does not depend on the nostr-tools version.
   if (
     typeof event.created_at === "number" &&
     !(
-      Math.abs(Date.now() / 1000 - event.created_at) <
+      Math.abs(Math.round(Date.now() / 1000) - event.created_at) <
       NIP98_MAX_CLOCK_DRIFT_SECONDS
     )
   ) {

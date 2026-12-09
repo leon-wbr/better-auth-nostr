@@ -33,7 +33,7 @@ jobs:
         include:
           - node: 22
             better-auth: "1.7.0"
-            nostr-tools: "2.20.0"
+            nostr-tools: "2.25.0"
     services:
       postgres:
         image: postgres:17
