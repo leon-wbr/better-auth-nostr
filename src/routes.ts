@@ -7,7 +7,6 @@ import type { DBAdapter } from "@better-auth/core/db/adapter";
 import { createPlaceholderEmail } from "@better-auth/core/utils/email";
 import {
   BASE_ERROR_CODES,
-  BetterAuthError,
   type GenericEndpointContext,
   type RawError,
   type User,
@@ -405,8 +404,12 @@ export const getNostrNonce = (opts?: NostrOptions) =>
       const ttlMs = opts?.nonceTtlMs ?? DEFAULT_NONCE_TTL;
       const nonce = (await opts?.getNonce?.()) ?? createDefaultNonce();
       if (!NONCE_REGEX.test(nonce)) {
-        throw new BetterAuthError(
-          "getNonce() must return 8-249 characters from [A-Za-z0-9_-]",
+        ctx.context.logger.error(
+          "[better-auth-nostr] getNonce() must return 8-249 characters from [A-Za-z0-9_-]",
+        );
+        throw APIError.from(
+          "INTERNAL_SERVER_ERROR",
+          NOSTR_ERROR_CODES.NOSTR_INVALID_NONCE_GENERATOR,
         );
       }
 

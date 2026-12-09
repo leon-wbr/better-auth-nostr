@@ -29,7 +29,7 @@ Issues a single-use nonce bound to a public key. No session needed.
 
 - Body: `{ publicKey }`, 64 hex characters.
 - Response: `{ nonce }`.
-- Errors: a `getNonce` that returns an invalid value makes this a `500`.
+- Errors: `NOSTR_INVALID_NONCE_GENERATOR` (500) when `getNonce` returns an invalid value.
 
 ### POST /sign-in/nostr
 
@@ -142,7 +142,7 @@ Only present when `nostrClient` has `relays`. Resolves an npub, nprofile, hex pu
 
 ## Error codes
 
-Every action resolves to `{ data, error }`. On failure, `error.code` is one of the codes below and `error.message` a default English message. Match on the code: codes are public API from 1.0 and only change in a breaking release, while messages can change in any release. Both plugins declare the codes as `$ERROR_CODES`, so `keyof typeof authClient.$ERROR_CODES` includes them for error translations, and `NOSTR_ERROR_CODES` and its `NostrErrorCode` type are exported for comparing at runtime.
+Every action resolves to `{ data, error }`. On failure, `error.code` is one of the codes below and `error.message` a default English message. Match on the code: codes are public API from 1.0 and only change in a breaking release, while messages can change in any release. Both plugins declare the codes as `$ERROR_CODES`, so `keyof typeof authClient.$ERROR_CODES` includes them for error translations, and `NOSTR_ERROR_CODES` and its `NostrErrorCode` type are exported for comparing at runtime. Unlike the codes of Better Auth's own plugins, ours all start with `NOSTR_`: `$ERROR_CODES` merges every plugin's codes into one object, and an unprefixed code such as passkey's `USER_NOT_FOUND` shadows core's code of the same name.
 
 ### From the server
 
@@ -160,6 +160,7 @@ Besides these, the endpoints answer with Better Auth's own `VALIDATION_ERROR` (4
 | `NOSTR_PUBKEY_NOT_REGISTERED` | 401 | `disableSignUp` is set and the key has no user. | Sign in another way and link the key with `nostr.addPubkey` first. |
 | `NOSTR_PUBKEY_LINKED_TO_OTHER_USER` | 409 | `addPubkey` for a key another user owns. | Sign in with that key to reach the account that owns it. |
 | `NOSTR_FAILED_TO_CREATE_PUBKEY` | 500 | Storing the key failed. | Check the server log and the database, then retry. |
+| `NOSTR_INVALID_NONCE_GENERATOR` | 500 | `/nostr/nonce` when the `getNonce` option returned an invalid value. | Return 8 to 249 characters from `[A-Za-z0-9_-]`; the server log names the rule. |
 | `NOSTR_PUBKEY_NOT_FOUND` | 404 | `updatePubkey` or `removePubkey` for a key id the user does not own. | Take the id from `nostr.listPubkeys` for the signed-in user. |
 | `NOSTR_CANNOT_REMOVE_LAST_PUBKEY` | 400 | `removePubkey` for the user's last way to sign in. | Link another key or sign-in method first, or set `account.accountLinking.allowUnlinkingAll`. See [Key loss and recovery](key-loss.md). |
 
@@ -167,7 +168,7 @@ Besides these, the endpoints answer with Better Auth's own `VALIDATION_ERROR` (4
 
 ### From the client
 
-The client reports these before or instead of a request, in the shape Better Auth's passkey client uses: `statusText` is `"REQUEST_TIMEOUT"` for 408 and `"BAD_REQUEST"` otherwise.
+The client reports these before or instead of a request, in the shape Better Auth's passkey client uses: `statusText` is `"REQUEST_TIMEOUT"` for 408, `"INTERNAL_SERVER_ERROR"` for 500 and `"BAD_REQUEST"` for 400.
 
 <!-- generated:client-errors -->
 
@@ -180,6 +181,6 @@ The client reports these before or instead of a request, in the shape Better Aut
 | `NOSTR_SIGNER_KEY_MISMATCH` | 400 | The signer signed with a different key than it reported. | Sign in again with the key the signer holds now. |
 | `NOSTR_SIGNER_INVALID_EVENT` | 400 | The signer's event does not verify. | Try another signer, and report the broken one to its maintainers. |
 | `NOSTR_RELAYS_NOT_CONFIGURED` | 400 | `getProfile` without `nostrClient({ relays })`. | Pass `relays` to `nostrClient`. |
-| `NOSTR_UNKNOWN_ERROR` | 400 | Anything else, such as a signer that refuses, an invalid `nsec` or a missing `baseURL`. | Read `error.message`. Outside a browser, set `baseURL` on the client. |
+| `NOSTR_UNKNOWN_ERROR` | 500 | Anything else, such as a signer that refuses, an invalid `nsec` or a missing `baseURL`. | Read `error.message`. Outside a browser, set `baseURL` on the client. |
 
 <!-- /generated:client-errors -->

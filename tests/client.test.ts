@@ -91,6 +91,7 @@ describe("$ERROR_CODES", () => {
         "NOSTR_SIGNER_INVALID_EVENT",
         "NOSTR_RELAYS_NOT_CONFIGURED",
         "NOSTR_UNKNOWN_ERROR",
+        "NOSTR_INVALID_NONCE_GENERATOR",
       ].sort(),
     );
     expect(nostrClient().$ERROR_CODES).toBe(nostr().$ERROR_CODES);
@@ -454,8 +455,8 @@ describe("remote signer sign-in", () => {
       error: {
         code: "NOSTR_UNKNOWN_ERROR",
         message: "user denied",
-        status: 400,
-        statusText: "BAD_REQUEST",
+        status: 500,
+        statusText: "INTERNAL_SERVER_ERROR",
       },
     });
     expect(notified).toHaveLength(0);
