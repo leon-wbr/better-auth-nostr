@@ -210,7 +210,7 @@ Set `baseURL` on the server too. When it is neither configured nor supplied thro
 
 ### Rate limits
 
-The three sign-in endpoints carry their own rate limits, like Better Auth's magic-link and phone-number plugins: `/nostr/nonce` 10 requests per 60 seconds, `/sign-in/nostr` 3 per 10 seconds (Better Auth's sign-in limit) and `/nostr/add-pubkey` 5 per 60 seconds, per client IP. They apply wherever Better Auth's rate limiter is on, which by default is production only. Override them with `rateLimit: { nonce: { window: 60, max: 20 } }`, or turn one off with Better Auth's `rateLimit.customRules`.
+The three sign-in endpoints carry their own rate limits, like Better Auth's magic-link and phone-number plugins: `/nostr/nonce` 10 requests per 60 seconds, `/sign-in/nostr` 3 per 10 seconds (Better Auth's sign-in limit, counted separately on the deprecated `/nostr/login`) and `/nostr/add-pubkey` 5 per 60 seconds, per client IP. They apply wherever Better Auth's rate limiter is on, which by default is production only. Override them with `rateLimit: { nonce: { window: 60, max: 20 } }`, or turn one off with Better Auth's `rateLimit.customRules`.
 
 ## Other Better Auth plugins
 

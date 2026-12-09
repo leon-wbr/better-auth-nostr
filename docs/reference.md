@@ -46,6 +46,8 @@ Its path starts with `/sign-in`, so Better Auth's sign-in rules apply to it, suc
 
 Deprecated, removed in 1.0: the path of `/sign-in/nostr` before 0.9. It logs a warning the first time it is called, and accepts a token signed for either path.
 
+Upgrading from 0.8: Better Auth matches `disabledPaths`, `rateLimit.customRules`, captcha `endpoints` and hook matchers by path, and the same handler now also answers at `/sign-in/nostr`. Wherever your configuration names `/nostr/login`, add `/sign-in/nostr`, or the new path goes unprotected.
+
 ### POST /nostr/add-pubkey
 
 Links the key that signed the token to the signed-in user. Needs a session, and like every session-authenticated Better Auth endpoint an `Origin` header matching `baseURL` (browsers send it; scripts must, or get `403`).
