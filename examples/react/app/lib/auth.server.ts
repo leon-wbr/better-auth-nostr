@@ -45,8 +45,8 @@ function runMigrations(db: Database.Database, migrationsPath: string) {
 
 runMigrations(db, "migrations");
 
-const nonceTtlMs = process.env.NOSTR_NONCE_TTL_MS
-  ? Number(process.env.NOSTR_NONCE_TTL_MS)
+const nonceExpiresIn = process.env.NOSTR_NONCE_EXPIRES_IN
+  ? Number(process.env.NOSTR_NONCE_EXPIRES_IN)
   : undefined;
 
 export const auth = betterAuth({
@@ -56,7 +56,7 @@ export const auth = betterAuth({
   baseURL: BASE_URL,
   basePath: BASE_PATH,
   rateLimit: { enabled: process.env.AUTH_RATE_LIMIT === "true" },
-  plugins: [nostr({ nonceTtlMs })],
+  plugins: [nostr({ nonceExpiresIn })],
 });
 
 export default auth;
