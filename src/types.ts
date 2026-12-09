@@ -1,3 +1,4 @@
+import type { GenericEndpointContext } from "better-auth";
 import type { InferOptionSchema } from "better-auth/types";
 import type { NostrProfile } from "./profile";
 import type { NostrSchema } from "./schema";
@@ -37,6 +38,18 @@ export type NostrMappedUser = {
   [key: string]: unknown;
 };
 
+/** What `allowSignUp` gets about a pubkey that has no user yet. */
+export interface NostrSignUpCandidate {
+  /** The signing pubkey, hex. */
+  pubkey: string;
+  npub: string;
+  /**
+   * The kind `0` profile also used for autofill: self-claimed and unverified,
+   * `nip05` included. `null` when `relays` is unset or the lookup finds none.
+   */
+  profile: NostrProfile | null;
+}
+
 /** The server options of `nostr(options?)`. All are optional. */
 export interface NostrOptions extends RelayOptions {
   /**
@@ -48,6 +61,21 @@ export interface NostrOptions extends RelayOptions {
   disableSignUp?: boolean;
   /** @deprecated Use `disableSignUp`; removed in 1.0. */
   disableImplicitSignUp?: boolean;
+  /**
+   * Decides, sync or async, whether a pubkey with no user yet may sign up.
+   * Gets the endpoint context too, as Better Auth's own callbacks do, with
+   * `ctx.request` and `ctx.headers` (no `request` for `auth.api` calls).
+   * Runs on sign-in only, after the NIP-98 event and nonce have been
+   * verified; never for linked keys or `nostr.addPubkey`, and not at all when
+   * `disableSignUp` is set. `false` rejects with `NOSTR_SIGN_UP_NOT_ALLOWED`
+   * (403) and creates nothing; a throw propagates.
+   *
+   * @defaultValue every new pubkey may sign up
+   */
+  allowSignUp?: (
+    candidate: NostrSignUpCandidate,
+    ctx: GenericEndpointContext,
+  ) => boolean | Promise<boolean>;
   /**
    * Rename the pubkey model and its columns, for an existing table, as with
    * Better Auth's own plugins.
