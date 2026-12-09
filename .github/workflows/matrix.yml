@@ -58,9 +58,12 @@ jobs:
       # package locked at better-auth's version, plus core's peers that we depend
       # on too (better-call, @better-fetch/fetch, ...) where the locked version
       # is outside core's range.
+      # One install for everything: a second `npm install` rebuilds the tree from
+      # the lockfile and puts the locked Better Auth back.
       - name: Install better-auth ${{ matrix.better-auth }}
         env:
           BETTER_AUTH: ${{ matrix.better-auth }}
+          NOSTR_TOOLS: ${{ matrix.nostr-tools }}
         run: |
           version=$(npm view "better-auth@$BETTER_AUTH" version)
           peers=$(npm view "@better-auth/core@$version" peerDependencies --json)
@@ -80,12 +83,9 @@ jobs:
             console.log([`better-auth@${process.env.VERSION}`, ...family, ...peers].join("\n"));
           ')
           mapfile -t specs <<< "$list"
+          if [ -n "$NOSTR_TOOLS" ]; then specs+=("nostr-tools@$NOSTR_TOOLS"); fi
           npm install --no-save "${specs[@]}"
           npm ls "${specs[@]%@*}" better-call @better-fetch/fetch @better-auth/utils
-      - if: matrix.nostr-tools
-        run: |
-          npm install --no-save "nostr-tools@${{ matrix.nostr-tools }}"
-          npm ls nostr-tools
       - run: npm run coverage
       - run: npm run build
 
