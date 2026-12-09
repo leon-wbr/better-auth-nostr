@@ -109,6 +109,7 @@ describe("verifyNip05", () => {
     "::1",
     "fd12::1",
     "::ffff:10.0.0.1",
+    "198.51.100.7",
   ])("refuses a host that resolves to %s", async (address) => {
     serve({ alice: PUBKEY });
     net.addresses = [
@@ -124,7 +125,9 @@ describe("verifyNip05", () => {
     "alice@10.0.0.1",
     "alice@169.254.169.254",
     "alice@0x7f.1",
-  ])("refuses an IP literal without resolving it: %s", async (claim) => {
+    "alice@tenant.localhost",
+    "alice@metadata.google.internal",
+  ])("refuses an IP literal or a local or metadata name without resolving it: %s", async (claim) => {
     serve({ alice: PUBKEY });
 
     expect(await verify(claim)).toBeNull();
