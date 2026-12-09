@@ -169,7 +169,11 @@ const withToken = (
   fetchOptions: ClientFetchOption | undefined,
   token: string,
 ) => ({
-  ...Object.fromEntries(new Headers(fetchOptions?.headers)),
+  ...Object.fromEntries(
+    Object.entries(fetchOptions?.headers ?? {}).filter(
+      ([name]) => name.toLowerCase() !== "authorization",
+    ),
+  ),
   authorization: token,
 });
 
