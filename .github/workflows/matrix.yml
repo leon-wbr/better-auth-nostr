@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   test:
-    name: test (node ${{ matrix.node }}, better-auth ${{ matrix.better-auth }})
+    name: test (node ${{ matrix.node }}, better-auth ${{ matrix.better-auth }}${{ matrix.nostr-tools && format(', nostr-tools {0}', matrix.nostr-tools) || '' }})
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -28,6 +28,12 @@ jobs:
       matrix:
         node: [22, 24, 26]
         better-auth: ["1.7.0", latest]
+        # Turns the job with both floors into the one at nostr-tools' floor
+        # too; the others run the locked version.
+        include:
+          - node: 22
+            better-auth: "1.7.0"
+            nostr-tools: "2.25.0"
     services:
       postgres:
         image: postgres:17
@@ -76,6 +82,10 @@ jobs:
           mapfile -t specs <<< "$list"
           npm install --no-save "${specs[@]}"
           npm ls "${specs[@]%@*}" better-call @better-fetch/fetch @better-auth/utils
+      - if: matrix.nostr-tools
+        run: |
+          npm install --no-save "nostr-tools@${{ matrix.nostr-tools }}"
+          npm ls nostr-tools
       - run: npm run coverage
       - run: npm run build
 

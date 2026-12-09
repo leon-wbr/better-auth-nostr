@@ -20,13 +20,13 @@ import {
 import { setSessionCookie } from "better-auth/cookies";
 import { parseAdditionalUserInputFromProviderProfile } from "better-auth/db";
 import { nip19 } from "nostr-tools";
-import {
-  unpackEventFromToken,
-  validateEvent,
-  validateEventTimestamp,
-} from "nostr-tools/nip98";
+import { unpackEventFromToken, validateEvent } from "nostr-tools/nip98";
 import * as z from "zod";
-import { endpointURL, NOSTR_PATHS } from "./endpoints";
+import {
+  endpointURL,
+  NIP98_MAX_CLOCK_DRIFT_SECONDS,
+  NOSTR_PATHS,
+} from "./endpoints";
 import { NOSTR_ERROR_CODES } from "./error-codes";
 import { fetchProfile, type NostrProfile } from "./profile";
 import type { NostrMappedUser, NostrOptions, NostrPubkey } from "./types";
@@ -92,14 +92,21 @@ const verifyNip98Request = async (
     throw APIError.from("BAD_REQUEST", NOSTR_ERROR_CODES.NOSTR_INVALID_TOKEN);
   });
 
+  // Checked here against the constant the client shares, with nostr-tools'
+  // rounding, so the window does not depend on the nostr-tools version.
+  if (
+    typeof event.created_at === "number" &&
+    !(
+      Math.abs(Math.round(Date.now() / 1000) - event.created_at) <
+      NIP98_MAX_CLOCK_DRIFT_SECONDS
+    )
+  ) {
+    throw APIError.from("UNAUTHORIZED", NOSTR_ERROR_CODES.NOSTR_EVENT_EXPIRED);
+  }
+
   const url = endpointURL(ctx.context.baseURL, path);
   await validateEvent(event, url, "post", { nonce }).catch(() => {
-    throw APIError.from(
-      "UNAUTHORIZED",
-      validateEventTimestamp(event)
-        ? NOSTR_ERROR_CODES.NOSTR_INVALID_EVENT
-        : NOSTR_ERROR_CODES.NOSTR_EVENT_EXPIRED,
-    );
+    throw APIError.from("UNAUTHORIZED", NOSTR_ERROR_CODES.NOSTR_INVALID_EVENT);
   });
 
   await consumeNonce(ctx, nonce, event.pubkey);

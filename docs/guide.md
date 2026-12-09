@@ -167,7 +167,7 @@ The server queries only your `relays`. Unlike the browser, it never follows rela
 The login endpoint then:
 
 1. unpacks the event with `nostr-tools/nip98`,
-2. checks the signature, kind, URL, method, body hash and the 60-second time window,
+2. checks the 60-second time window in both directions itself, then the signature, kind, URL, method and body hash,
 3. consumes the nonce atomically, and only if it was issued for the key that signed, so it cannot be replayed,
 4. finds the `nostrPubkey` row for the key, or creates a user, the row and its `nostr` account row in one transaction,
 5. creates a session, records the key's `lastUsedAt` and sets the cookie.

@@ -23,3 +23,11 @@ export const endpointURL = (baseURL: string, path: string) => {
   const trimmed = baseURL.endsWith("/") ? baseURL.slice(0, -1) : baseURL;
   return `${trimmed}${path.startsWith("/") ? path : `/${path}`}`;
 };
+
+/**
+ * How far a NIP-98 event's `created_at` may be from the server's clock, either
+ * way. The server checks it itself rather than trust the installed
+ * nostr-tools; the client checks it too, to report a doomed token before it
+ * is sent. Not a value NIP-98 defines.
+ */
+export const NIP98_MAX_CLOCK_DRIFT_SECONDS = 60;
