@@ -15,7 +15,7 @@ Every export and option of [`better-auth-nostr`](api/better-auth-nostr.md) and [
 | `nostrClient(options?)` | [`RelayOptions`](api/better-auth-nostr/client.md#relayoptions) |
 | `signIn.nostr`, `nostr.addPubkey`, `nostr.signEvent` | [`SignerSource`](api/better-auth-nostr/client.md#signersource) |
 | `createBunkerSigner(input, options?)` | [`BunkerSignerOptions`](api/better-auth-nostr/client.md#bunkersigneroptions) |
-| `createNostrConnectSession(options?)` | [`NostrConnectOptions`](api/better-auth-nostr/client.md#nostrconnectoptions) |
+| `createNostrConnectSession(options)` | [`NostrConnectOptions`](api/better-auth-nostr/client.md#nostrconnectoptions) |
 
 The client signs against `baseURL + basePath` from `createAuthClient`, falling back to `window.location.origin` and `/api/auth`. Outside a browser and without a `baseURL`, `signIn.nostr` and `nostr.addPubkey` fail with `NOSTR_UNKNOWN_ERROR`.
 
