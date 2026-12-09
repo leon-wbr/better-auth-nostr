@@ -290,7 +290,11 @@ export const getNostrActions = (
   return {
     signIn: { nostr: signInNostr },
     nostr: { addPubkey, signEvent, getProfile },
-    $Infer: {} as { Nostr: NostrPubkey },
+    $Infer: {} as {
+      NostrPubkey: NostrPubkey;
+      /** @deprecated TODO(1.0): remove (#34). Use `NostrPubkey`. */
+      Nostr: NostrPubkey;
+    },
   };
 };
 

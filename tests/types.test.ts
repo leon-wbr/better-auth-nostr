@@ -61,6 +61,15 @@ describe("relay options at the type level", () => {
     >().toEqualTypeOf<typeof nostr>();
   });
 
+  it("names the row type NostrPubkey in $Infer, like passkey's Passkey", () => {
+    const client = createAuthClient({
+      baseURL: "http://localhost:3000",
+      plugins: [nostrClient()],
+    });
+    expectTypeOf(client.$Infer.NostrPubkey).toEqualTypeOf<NostrPubkey>();
+    expectTypeOf(client.$Infer.Nostr).toEqualTypeOf<NostrPubkey>();
+  });
+
   it("keeps Nostr as an alias of the NostrPubkey row type", () => {
     expectTypeOf<Nostr>().toEqualTypeOf<NostrPubkey>();
     expectTypeOf<NostrPubkey["id"]>().toEqualTypeOf<string>();
