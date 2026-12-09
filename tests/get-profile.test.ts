@@ -118,7 +118,7 @@ describe("client getProfile", () => {
     expect(result.data).toBeNull();
     expect(result.error).toMatchObject({
       code: "NOSTR_UNKNOWN_ERROR",
-      status: 400,
+      status: 500,
     });
   });
 });

@@ -19,7 +19,9 @@ A key of `NOSTR_ERROR_CODES`.
 > `const` **NOSTR\_ERROR\_CODES**: `object`
 
 Exposed as `$ERROR_CODES` on both plugins, so `authClient.$ERROR_CODES`
-includes them. The codes are public API; the messages are not.
+includes them. The codes are public API; the messages are not. Unlike
+upstream plugins' codes they carry the plugin's prefix, so none shadows a
+core code once merged into `$ERROR_CODES`.
 
 #### Type Declaration
 
@@ -33,6 +35,7 @@ includes them. The codes are public API; the messages are not.
 | <a id="property-nostr_pubkey_not_registered"></a> `NOSTR_PUBKEY_NOT_REGISTERED` | `RawError`\<`"NOSTR_PUBKEY_NOT_REGISTERED"`\> |
 | <a id="property-nostr_pubkey_linked_to_other_user"></a> `NOSTR_PUBKEY_LINKED_TO_OTHER_USER` | `RawError`\<`"NOSTR_PUBKEY_LINKED_TO_OTHER_USER"`\> |
 | <a id="property-nostr_failed_to_create_pubkey"></a> `NOSTR_FAILED_TO_CREATE_PUBKEY` | `RawError`\<`"NOSTR_FAILED_TO_CREATE_PUBKEY"`\> |
+| <a id="property-nostr_invalid_nonce_generator"></a> `NOSTR_INVALID_NONCE_GENERATOR` | `RawError`\<`"NOSTR_INVALID_NONCE_GENERATOR"`\> |
 | <a id="property-nostr_pubkey_not_found"></a> `NOSTR_PUBKEY_NOT_FOUND` | `RawError`\<`"NOSTR_PUBKEY_NOT_FOUND"`\> |
 | <a id="property-nostr_cannot_remove_last_pubkey"></a> `NOSTR_CANNOT_REMOVE_LAST_PUBKEY` | `RawError`\<`"NOSTR_CANNOT_REMOVE_LAST_PUBKEY"`\> |
 | <a id="property-nostr_no_signer"></a> `NOSTR_NO_SIGNER` | `RawError`\<`"NOSTR_NO_SIGNER"`\> |
