@@ -1,3 +1,4 @@
+import type { GenericEndpointContext } from "better-auth";
 import type { MemoryDB } from "better-auth/adapters/memory";
 import { finalizeEvent, nip19 } from "nostr-tools";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,11 +75,11 @@ describe("allowSignUp", () => {
   it.each([
     ["sync", () => false],
     ["async", async () => false],
-  ])("rejects a %s false with 403 NOSTR_SIGN_UP_DISABLED and writes nothing", async (_, allowSignUp) => {
+  ])("rejects a %s false with 403 NOSTR_SIGN_UP_NOT_ALLOWED and writes nothing", async (_, allowSignUp) => {
     const { db, auth } = setup({ allowSignUp });
     const res = await performLogin(auth, makeKeypair());
     expect(res.status).toBe(403);
-    expect(await errorCode(res)).toBe("NOSTR_SIGN_UP_DISABLED");
+    expect(await errorCode(res)).toBe("NOSTR_SIGN_UP_NOT_ALLOWED");
     expectNoRows(db);
   });
 
@@ -102,17 +103,22 @@ describe("allowSignUp", () => {
     expectNoRows(db);
   });
 
-  it("gets the lower-case hex pubkey, the npub, a null profile without relays and no request for auth.api calls", async () => {
-    const allowSignUp = vi.fn(() => true);
+  it("gets the lower-case hex pubkey, the npub, a null profile without relays and the endpoint context, without a request for auth.api calls", async () => {
+    const allowSignUp = vi.fn(
+      (_: NostrSignUpCandidate, _ctx: GenericEndpointContext) => true,
+    );
     const { auth } = setup({ allowSignUp });
     const keypair = makeKeypair();
     await performLogin(auth, keypair);
-    expect(allowSignUp).toHaveBeenCalledExactlyOnceWith({
-      pubkey: keypair.publicKey,
-      npub: nip19.npubEncode(keypair.publicKey),
-      profile: null,
-      request: undefined,
-    });
+    expect(allowSignUp).toHaveBeenCalledExactlyOnceWith(
+      {
+        pubkey: keypair.publicKey,
+        npub: nip19.npubEncode(keypair.publicKey),
+        profile: null,
+      },
+      expect.objectContaining({ context: expect.anything() }),
+    );
+    expect(allowSignUp.mock.calls[0]![1].request).toBeUndefined();
     expect(relay.calls).toBe(0);
   });
 
@@ -180,17 +186,19 @@ describe("allowSignUp", () => {
     expectNoRows(db);
   });
 
-  it("reaches the client as error.code NOSTR_SIGN_UP_DISABLED, with the request passed to the gate", async () => {
-    const allowSignUp = vi.fn((_: NostrSignUpCandidate) => false);
+  it("reaches the client as error.code NOSTR_SIGN_UP_NOT_ALLOWED, with the request passed to the gate", async () => {
+    const allowSignUp = vi.fn(
+      (_: NostrSignUpCandidate, _ctx: GenericEndpointContext) => false,
+    );
     const result = await signInFromClient(
       createTestAuth({ allowSignUp }),
       makeKeypair(),
     );
 
     expect(result.error).toMatchObject({
-      code: "NOSTR_SIGN_UP_DISABLED",
+      code: "NOSTR_SIGN_UP_NOT_ALLOWED",
       status: 403,
     });
-    expect(allowSignUp.mock.calls[0]![0].request).toBeInstanceOf(Request);
+    expect(allowSignUp.mock.calls[0]![1].request).toBeInstanceOf(Request);
   });
 });
