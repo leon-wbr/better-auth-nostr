@@ -84,7 +84,7 @@ const SUPPORT: [string, string, string, string?][] = [
   [
     "nostr-tools",
     `\`${pkg.dependencies["nostr-tools"]}\` (dependency). 2.20 is the first with the \`AbortSignal\` the \`nostrconnect://\` flow needs.`,
-    `The test suite, at ${locked("nostr-tools")} from the lockfile.`,
+    `The test suite, at ${locked("nostr-tools")} from the lockfile, and at ${matrix.match(/nostr-tools: "(.*)"/)?.[1]} in one ${job("test")} job.`,
   ],
   [
     "NIPs",

@@ -17,7 +17,10 @@ import {
 import { SimplePool } from "nostr-tools/pool";
 import { PlainKeySigner, type Signer } from "nostr-tools/signer";
 import { bytesToHex, hexToBytes } from "nostr-tools/utils";
+import { NIP98_MAX_CLOCK_DRIFT_SECONDS } from "./endpoints";
 import { NOSTR_ERROR_CODES, NostrClientError } from "./error-codes";
+
+export { NIP98_MAX_CLOCK_DRIFT_SECONDS };
 
 /**
  * Anything that can hand out a public key and sign an event: a local secret
@@ -48,13 +51,6 @@ export interface RemoteNostrSigner extends NostrSigner {
   /** Closes the relay subscription, and the pool if we opened it. */
   close(): Promise<void>;
 }
-
-/**
- * `nostr-tools` validates a NIP-98 event's `created_at` against this window.
- * It is the *server's* constant, mirrored here so a doomed token can be
- * reported before it is sent — not a value defined by NIP-98 itself.
- */
-export const NIP98_MAX_CLOCK_DRIFT_SECONDS = 60;
 
 /** Reject a little before the server does, leaving room for network transit. */
 const CLIENT_FRESHNESS_MARGIN_SECONDS = 5;
