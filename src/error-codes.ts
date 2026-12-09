@@ -5,7 +5,9 @@ import {
 
 /**
  * Exposed as `$ERROR_CODES` on both plugins, so `authClient.$ERROR_CODES`
- * includes them. The codes are public API; the messages are not.
+ * includes them. The codes are public API; the messages are not. Unlike
+ * upstream plugins' codes they carry the plugin's prefix, so none shadows a
+ * core code once merged into `$ERROR_CODES`.
  */
 export const NOSTR_ERROR_CODES = defineErrorCodes({
   NOSTR_MISSING_TOKEN: "Missing NIP-98 authorization token",
@@ -17,6 +19,7 @@ export const NOSTR_ERROR_CODES = defineErrorCodes({
   NOSTR_PUBKEY_LINKED_TO_OTHER_USER:
     "Pubkey is already linked to another account",
   NOSTR_FAILED_TO_CREATE_PUBKEY: "Failed to create Nostr pubkey",
+  NOSTR_INVALID_NONCE_GENERATOR: "Failed to issue a nonce",
   NOSTR_PUBKEY_NOT_FOUND: "Nostr pubkey not found",
   NOSTR_CANNOT_REMOVE_LAST_PUBKEY:
     "Cannot remove the last way to sign in to this account",

@@ -29,7 +29,7 @@ Issues a single-use nonce bound to a public key. No session needed.
 
 - Body: `{ publicKey }`, 64 hex characters.
 - Response: `{ nonce }`.
-- Errors: a `getNonce` that returns an invalid value makes this a `500`.
+- Errors: `NOSTR_INVALID_NONCE_GENERATOR` (500) when `getNonce` returns an invalid value.
 
 ### POST /sign-in/nostr
 
@@ -78,7 +78,7 @@ Unlinks one of the signed-in user's keys and deletes its `account` row. Needs a 
 
 - Body: `{ id }`.
 - Response: `{ status: true }`.
-- Errors: `NOSTR_PUBKEY_NOT_FOUND` (404) for an id the user doesn't own, `NOSTR_CANNOT_REMOVE_LAST_PUBKEY` (400) when it is the user's last way to sign in and `account.accountLinking.allowUnlinkingAll` is off. Without a session, `401`; with a session older than `session.freshAge`, `403 SESSION_NOT_FRESH`.
+- Errors: `NOSTR_PUBKEY_NOT_FOUND` (404) for an id the user doesn't own, `NOSTR_CANNOT_REMOVE_LAST_PUBKEY` (400) when it is the user's last way to sign in and `account.accountLinking.allowUnlinkingAll` is off. From 1.0 it answers Better Auth's `FAILED_TO_UNLINK_LAST_ACCOUNT` instead, the code `unlinkAccount` gives for the same rule, so an app handles one code for both. Without a session, `401`; with a session older than `session.freshAge`, `403 SESSION_NOT_FRESH`.
 
 ## Client actions
 
@@ -142,7 +142,7 @@ Only present when `nostrClient` has `relays`. Resolves an npub, nprofile, hex pu
 
 ## Error codes
 
-Every action resolves to `{ data, error }`. On failure, `error.code` is one of the codes below and `error.message` a default English message. Match on the code: codes are public API from 1.0 and only change in a breaking release, while messages can change in any release. Both plugins declare the codes as `$ERROR_CODES`, so `keyof typeof authClient.$ERROR_CODES` includes them for error translations, and `NOSTR_ERROR_CODES` and its `NostrErrorCode` type are exported for comparing at runtime.
+Every action resolves to `{ data, error }`. On failure, `error.code` is one of the codes below and `error.message` a default English message. Match on the code: codes are public API from 1.0 and only change in a breaking release, while messages can change in any release. Both plugins declare the codes as `$ERROR_CODES`, so `keyof typeof authClient.$ERROR_CODES` includes them for error translations, and `NOSTR_ERROR_CODES` and its `NostrErrorCode` type are exported for comparing at runtime. Unlike the codes of Better Auth's own plugins, ours all start with `NOSTR_`: `$ERROR_CODES` merges every plugin's codes into one object, and an unprefixed code such as passkey's `USER_NOT_FOUND` shadows core's code of the same name.
 
 ### From the server
 
@@ -160,6 +160,7 @@ Besides these, the endpoints answer with Better Auth's own `VALIDATION_ERROR` (4
 | `NOSTR_PUBKEY_NOT_REGISTERED` | 401 | `disableSignUp` is set and the key has no user. | Sign in another way and link the key with `nostr.addPubkey` first. |
 | `NOSTR_PUBKEY_LINKED_TO_OTHER_USER` | 409 | `addPubkey` for a key another user owns. | Sign in with that key to reach the account that owns it. |
 | `NOSTR_FAILED_TO_CREATE_PUBKEY` | 500 | Storing the key failed. | Check the server log and the database, then retry. |
+| `NOSTR_INVALID_NONCE_GENERATOR` | 500 | `/nostr/nonce` when the `getNonce` option returned an invalid value. | Return 8 to 249 characters from `[A-Za-z0-9_-]`; the server log names the rule. |
 | `NOSTR_PUBKEY_NOT_FOUND` | 404 | `updatePubkey` or `removePubkey` for a key id the user does not own. | Take the id from `nostr.listPubkeys` for the signed-in user. |
 | `NOSTR_CANNOT_REMOVE_LAST_PUBKEY` | 400 | `removePubkey` for the user's last way to sign in. | Link another key or sign-in method first, or set `account.accountLinking.allowUnlinkingAll`. See [Key loss and recovery](key-loss.md). |
 
