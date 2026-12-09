@@ -1,6 +1,7 @@
-import { finalizeEvent } from "nostr-tools";
+import { type EventTemplate, finalizeEvent } from "nostr-tools";
 import { getToken } from "nostr-tools/nip98";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { NIP98_MAX_CLOCK_DRIFT_SECONDS as WINDOW } from "../src/signer";
 import {
   cookiesFromResponse,
   createTestAuth,
@@ -25,6 +26,10 @@ type TokenOptions = {
   method?: string;
   payload?: Record<string, unknown>;
   createdAtOffset?: number;
+  /** Changes the event before it is signed. */
+  edit?: (event: EventTemplate) => EventTemplate;
+  /** Swaps in the signature the same key made over another event. */
+  foreignSignature?: boolean;
 };
 
 const signToken = (
@@ -36,16 +41,25 @@ const signToken = (
     method = "post",
     payload = { nonce },
     createdAtOffset = 0,
+    edit = (event) => event,
+    foreignSignature = false,
   }: TokenOptions = {},
 ) =>
   getToken(
     url,
     method,
-    (event) =>
-      finalizeEvent(
-        { ...event, created_at: event.created_at + createdAtOffset },
+    (event) => {
+      const signed = finalizeEvent(
+        edit({ ...event, created_at: event.created_at + createdAtOffset }),
         keypair.secretKey,
-      ),
+      );
+      if (!foreignSignature) return signed;
+      const other = finalizeEvent(
+        { ...event, content: "another event" },
+        keypair.secretKey,
+      );
+      return { ...signed, sig: other.sig };
+    },
     true,
     payload,
   );
@@ -75,14 +89,20 @@ afterEach(() => {
 });
 
 describe.each(ENDPOINTS)("NIP-98 checks on %s", (path) => {
-  it("accepts a correctly signed request", async () => {
+  it.each<[string, TokenOptions]>([
+    ["signed now", {}],
+    [`signed ${WINDOW - 1} seconds ago`, { createdAtOffset: 1 - WINDOW }],
+    [`signed ${WINDOW - 1} seconds ahead`, { createdAtOffset: WINDOW - 1 }],
+  ])("accepts a token %s", async (_, options) => {
+    // Frozen, so signing and checking can't fall either side of a second.
+    vi.useFakeTimers({ toFake: ["Date"] });
     const auth = createTestAuth();
     const keypair = makeKeypair();
     const nonce = await issueNonce(auth, keypair);
 
     const res = await call(auth, path, {
       nonce,
-      authorization: await signToken(keypair, path, nonce),
+      authorization: await signToken(keypair, path, nonce, options),
     });
     expect(res.status).toBe(200);
   });
@@ -141,16 +161,37 @@ describe.each(ENDPOINTS)("NIP-98 checks on %s", (path) => {
       () => ({ payload: { nonce: "some-other-nonce" } }),
     ],
     [
-      "signed too long ago",
-      "NOSTR_EVENT_EXPIRED",
-      () => ({ createdAtOffset: -120 }),
+      "whose signature belongs to another event",
+      "NOSTR_INVALID_EVENT",
+      () => ({ foreignSignature: true }),
     ],
     [
-      "signed in the future",
+      "of another kind",
+      "NOSTR_INVALID_EVENT",
+      () => ({ edit: (event) => ({ ...event, kind: 1 }) }),
+    ],
+    [
+      "without a payload tag",
+      "NOSTR_INVALID_EVENT",
+      () => ({
+        edit: (event) => ({
+          ...event,
+          tags: event.tags.filter(([name]) => name !== "payload"),
+        }),
+      }),
+    ],
+    [
+      `signed ${WINDOW} seconds ago`,
       "NOSTR_EVENT_EXPIRED",
-      () => ({ createdAtOffset: 120 }),
+      () => ({ createdAtOffset: -WINDOW }),
+    ],
+    [
+      `signed ${WINDOW} seconds ahead`,
+      "NOSTR_EVENT_EXPIRED",
+      () => ({ createdAtOffset: WINDOW }),
     ],
   ])("rejects a token %s with 401 %s and keeps the nonce", async (_, code, options) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
     const auth = createTestAuth();
     const keypair = makeKeypair();
     const nonce = await issueNonce(auth, keypair);
