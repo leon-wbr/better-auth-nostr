@@ -16,10 +16,15 @@ import {
   APIError,
   createAuthEndpoint,
   freshSessionMiddleware,
+  sensitiveSessionMiddleware,
   sessionMiddleware,
 } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
-import { parseAdditionalUserInputFromProviderProfile } from "better-auth/db";
+import {
+  parseAdditionalUserInputFromProviderProfile,
+  parseSessionOutput,
+  parseUserOutput,
+} from "better-auth/db";
 import { nip19 } from "nostr-tools";
 import { unpackEventFromToken, validateEvent } from "nostr-tools/nip98";
 import * as z from "zod";
@@ -369,6 +374,51 @@ const signUp = async (
   }
 };
 
+const nonceField = z.string().min(1, "nonce is required").meta({
+  description:
+    "The nonce from /nostr/nonce, also signed into the token's payload.",
+});
+
+const keyName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .meta({ description: "A label for the key, such as the device it is on." });
+
+const keyId = z
+  .string()
+  .min(1)
+  .meta({ description: "The key's id, from /nostr/list-pubkeys." });
+
+const dateTime = { type: "string", format: "date-time" } as const;
+
+const keyProperties = {
+  id: { type: "string" },
+  publicKey: { type: "string" },
+  name: { type: "string", nullable: true },
+  createdAt: dateTime,
+  lastUsedAt: { ...dateTime, nullable: true },
+} as const;
+
+const jsonResponse = (description: string, schema: object) => ({
+  description,
+  content: { "application/json": { schema } },
+});
+
+const pubkeyResponse = (description: string) =>
+  jsonResponse(description, {
+    type: "object",
+    required: ["pubkey"],
+    properties: {
+      pubkey: {
+        type: "object",
+        required: ["id", "publicKey", "userId", "createdAt"],
+        properties: { ...keyProperties, userId: { type: "string" } },
+      },
+    },
+  });
+
 export const getNostrNonce = (opts?: NostrOptions) =>
   createAuthEndpoint(
     NOSTR_PATHS.nonce,
@@ -377,7 +427,8 @@ export const getNostrNonce = (opts?: NostrOptions) =>
       body: z.object({
         publicKey: z
           .string()
-          .regex(PUBKEY_REGEX, "publicKey must be 64 hex chars"),
+          .regex(PUBKEY_REGEX, "publicKey must be 64 hex chars")
+          .meta({ description: "The signer's public key, 64 hex characters." }),
       }),
       metadata: {
         openapi: {
@@ -422,9 +473,7 @@ export const getNostrNonce = (opts?: NostrOptions) =>
 
 const signInOptions = (operationId: string, description: string) => ({
   method: "POST" as const,
-  body: z.object({
-    nonce: z.string().min(1, "nonce is required"),
-  }),
+  body: z.object({ nonce: nonceField }),
   metadata: {
     openapi: {
       operationId,
@@ -491,7 +540,13 @@ const signIn = async (
 
   await touchPubkey(ctx, nostrPubkey.id);
   await setSessionCookie(ctx, { session, user });
-  return ctx.json({ session, user }, { status: 200 });
+  return ctx.json(
+    {
+      session: parseSessionOutput(ctx.context.options, session),
+      user: parseUserOutput(ctx.context.options, user),
+    },
+    { status: 200 },
+  );
 };
 
 export const signInNostr = (opts?: NostrOptions) =>
@@ -530,21 +585,20 @@ export const addPubkey = (_opts?: NostrOptions) =>
     NOSTR_PATHS.addPubkey,
     {
       method: "POST",
-      use: [sessionMiddleware],
-      body: z.object({
-        nonce: z.string().min(1, "nonce is required"),
-        name: z.string().min(1).max(120).optional(),
-      }),
+      use: [sensitiveSessionMiddleware, freshSessionMiddleware],
+      body: z.object({ nonce: nonceField, name: keyName.optional() }),
       metadata: {
         openapi: {
-          operationId: "addNostrPubkey",
+          operationId: "addPubkey",
           description:
             "Attach an additional Nostr pubkey to the authenticated user. " +
-            "Requires a fresh NIP-98 token in the Authorization header.",
+            "Requires a fresh session and a fresh NIP-98 token in the " +
+            "Authorization header.",
           responses: {
-            200: { description: "Pubkey linked." },
+            200: pubkeyResponse("Pubkey linked."),
             400: { description: "Bad request." },
             401: { description: "Unauthorized." },
+            403: { description: "The session is not fresh." },
             409: { description: "Pubkey already linked to another user." },
           },
         },
@@ -624,9 +678,18 @@ export const listPubkeys = (_opts?: NostrOptions) =>
       use: [sessionMiddleware],
       metadata: {
         openapi: {
-          operationId: "listNostrPubkeys",
+          operationId: "listPubkeys",
           description: "List the Nostr pubkeys linked to the session user.",
-          responses: { 200: { description: "The user's pubkeys." } },
+          responses: {
+            200: jsonResponse("The user's pubkeys.", {
+              type: "array",
+              items: {
+                type: "object",
+                required: ["id", "publicKey", "npub", "createdAt"],
+                properties: { ...keyProperties, npub: { type: "string" } },
+              },
+            }),
+          },
         },
       },
     },
@@ -654,16 +717,13 @@ export const updatePubkey = (_opts?: NostrOptions) =>
     {
       method: "POST",
       use: [sessionMiddleware],
-      body: z.object({
-        id: z.string().min(1),
-        name: z.string().min(1).max(120),
-      }),
+      body: z.object({ id: keyId, name: keyName }),
       metadata: {
         openapi: {
-          operationId: "updateNostrPubkey",
+          operationId: "updatePubkey",
           description: "Rename one of the session user's Nostr pubkeys.",
           responses: {
-            200: { description: "Pubkey renamed." },
+            200: pubkeyResponse("Pubkey renamed."),
             404: { description: "No such pubkey for this user." },
           },
         },
@@ -686,10 +746,10 @@ export const removePubkey = (_opts?: NostrOptions) =>
     {
       method: "POST",
       use: [freshSessionMiddleware],
-      body: z.object({ id: z.string().min(1) }),
+      body: z.object({ id: keyId }),
       metadata: {
         openapi: {
-          operationId: "removeNostrPubkey",
+          operationId: "removePubkey",
           description:
             "Unlink one of the session user's Nostr pubkeys. Refused for " +
             "the user's last way to sign in unless " +

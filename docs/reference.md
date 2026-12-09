@@ -37,7 +37,7 @@ Signs in with a NIP-98 token, creating the user on first sign-in unless `disable
 
 - Header: `Authorization: Nostr <base64 event>`, a kind `27235` event signed for this endpoint's absolute URL, method `post` and the body's hash.
 - Body: `{ nonce }`, from `/nostr/nonce` for the same key.
-- Response: `{ session, user }`.
+- Response: `{ session, user }`, without the fields your schema marks `returned: false`, as in Better Auth's own sign-in.
 - Errors: `NOSTR_MISSING_TOKEN`, `NOSTR_INVALID_TOKEN`, `NOSTR_INVALID_EVENT`, `NOSTR_EVENT_EXPIRED`, `NOSTR_INVALID_NONCE`, `NOSTR_PUBKEY_NOT_REGISTERED`, `NOSTR_FAILED_TO_CREATE_PUBKEY`, and Better Auth's `USER_NOT_FOUND` (401, the key's user is gone), `FAILED_TO_CREATE_USER` (500) and `FAILED_TO_CREATE_SESSION` (500 when storage fails, 401 when a hook denies the session).
 
 Its path starts with `/sign-in`, so Better Auth's sign-in rules apply to it, such as the anonymous plugin linking a guest to the user who signs in.
@@ -50,12 +50,12 @@ Upgrading from 0.8: Better Auth matches `disabledPaths`, `rateLimit.customRules`
 
 ### POST /nostr/add-pubkey
 
-Links the key that signed the token to the signed-in user. Needs a session, and like every session-authenticated Better Auth endpoint an `Origin` header matching `baseURL` (browsers send it; scripts must, or get `403`).
+Links the key that signed the token to the signed-in user. Needs a fresh session, read from the database rather than the cookie cache, like passkey registration; and like every session-authenticated Better Auth endpoint an `Origin` header matching `baseURL` (browsers send it; scripts must, or get `403`).
 
 - Header: `Authorization`, as for `/sign-in/nostr` but signed for this endpoint's URL.
-- Body: `{ nonce, name? }`, with `name` 1–120 characters.
+- Body: `{ nonce, name? }`, with `name` 1–120 characters after trimming.
 - Response: `{ pubkey }`, the `NostrPubkey` row. Linking a key the user already owns returns the existing row.
-- Errors: the token and nonce codes of `/sign-in/nostr`, `NOSTR_PUBKEY_LINKED_TO_OTHER_USER` (409) and `NOSTR_FAILED_TO_CREATE_PUBKEY` (500). Without a session, `401`.
+- Errors: the token and nonce codes of `/sign-in/nostr`, `NOSTR_PUBKEY_LINKED_TO_OTHER_USER` (409) and `NOSTR_FAILED_TO_CREATE_PUBKEY` (500). Without a session, `401`; with one older than `session.freshAge`, Better Auth's `SESSION_NOT_FRESH` (403).
 
 ### GET /nostr/list-pubkeys
 
@@ -68,7 +68,7 @@ Lists the keys linked to the signed-in user. Needs a session.
 
 Renames one of the signed-in user's keys. Needs a session.
 
-- Body: `{ id, name }`, with `id` from `/nostr/list-pubkeys` and `name` 1–120 characters.
+- Body: `{ id, name }`, with `id` from `/nostr/list-pubkeys` and `name` 1–120 characters after trimming.
 - Response: `{ pubkey }`, the updated `NostrPubkey` row.
 - Errors: `NOSTR_PUBKEY_NOT_FOUND` (404) for an id the user doesn't own. Without a session, `401`.
 

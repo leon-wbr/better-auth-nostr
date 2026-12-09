@@ -5,9 +5,10 @@
 import type {
   BetterAuthClientOptions,
   BetterAuthClientPlugin,
+  ClientFetchOption,
   ClientStore,
 } from "@better-auth/core";
-import type { BetterFetch, BetterFetchOption } from "@better-fetch/fetch";
+import type { BetterFetch } from "@better-fetch/fetch";
 import type { Session, User } from "better-auth";
 import type { EventTemplate, Event as NostrEvent } from "nostr-tools";
 import { verifyEvent } from "nostr-tools";
@@ -139,6 +140,16 @@ const signVerified = async (
   return fresh;
 };
 
+/** The caller's headers, with the NIP-98 token taking `Authorization` over any of theirs. */
+const withToken = (
+  fetchOptions: ClientFetchOption | undefined,
+  token: string,
+) => {
+  const headers = new Headers(fetchOptions?.headers as HeadersInit | undefined);
+  headers.set("authorization", token);
+  return headers;
+};
+
 /** Builds the actions `nostrClient` installs; for wiring them into a custom client. */
 export const getNostrActions = (
   $fetch: BetterFetch,
@@ -201,7 +212,7 @@ export const getNostrActions = (
 
   const signInNostr = async (
     signInOptions?: SignerSource,
-    fetchOptions?: BetterFetchOption,
+    fetchOptions?: ClientFetchOption,
   ) => {
     const authorized = await authorize(NOSTR_PATHS.login, signInOptions);
     if (authorized.error) return authorized;
@@ -210,10 +221,10 @@ export const getNostrActions = (
       { session: Session; user: User },
       ServerError
     >(NOSTR_PATHS.login, {
-      method: "POST",
-      headers: { authorization: authorized.data.token },
-      body: { nonce: authorized.data.nonce },
       ...fetchOptions,
+      method: "POST",
+      headers: withToken(fetchOptions, authorized.data.token),
+      body: { nonce: authorized.data.nonce },
     });
 
     if (!response.error) {
@@ -225,7 +236,7 @@ export const getNostrActions = (
 
   const addPubkey = async (
     addOptions?: AddPubkeyOptions,
-    fetchOptions?: BetterFetchOption,
+    fetchOptions?: ClientFetchOption,
   ) => {
     const authorized = await authorize(NOSTR_PATHS.addPubkey, addOptions);
     if (authorized.error) return authorized;
@@ -233,10 +244,10 @@ export const getNostrActions = (
     return await $fetch<{ pubkey: NostrPubkey }, ServerError>(
       NOSTR_PATHS.addPubkey,
       {
-        method: "POST",
-        headers: { authorization: authorized.data.token },
-        body: { nonce: authorized.data.nonce, name: addOptions?.name },
         ...fetchOptions,
+        method: "POST",
+        headers: withToken(fetchOptions, authorized.data.token),
+        body: { nonce: authorized.data.nonce, name: addOptions?.name },
       },
     );
   };
