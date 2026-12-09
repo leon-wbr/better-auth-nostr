@@ -161,7 +161,7 @@ The server queries only your `relays`. Unlike the browser, it never follows rela
 
 `signIn.nostr` makes two requests:
 
-1. `POST /nostr/nonce` with the signer's public key. The server stores a random single-use nonce bound to that key, valid for `nonceTtlMs` (5 minutes by default).
+1. `POST /nostr/nonce` with the signer's public key. The server stores a random single-use nonce bound to that key, valid for `nonceExpiresIn` seconds (5 minutes by default).
 2. `POST /sign-in/nostr` with the nonce in the JSON body and a NIP-98 token in the `Authorization` header. The token is a kind `27235` event signed for that endpoint's absolute URL, the `post` method and a hash of the body.
 
 The login endpoint then:
