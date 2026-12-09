@@ -163,14 +163,14 @@ By default every key that signs a valid login gets a user. `disableSignUp` turns
 const allowlist = new Set(["<hex pubkey>", "<hex pubkey>"]);
 
 nostr({
-  allowSignUp: async ({ pubkey, npub, profile, request }) =>
+  allowSignUp: async ({ pubkey, npub, profile }, ctx) =>
     allowlist.has(pubkey) || (await hasPaid(pubkey)),
 });
 ```
 
-It runs only for a key with no user yet, after the signature and nonce have been checked, so it never sees a key whose holder hasn't proved it. Signing in with a linked key and `nostr.addPubkey` skip it. `false` answers `403` with `NOSTR_SIGN_UP_DISABLED` and creates nothing; a throw is a `500`, never a sign-up. With `disableSignUp` set it doesn't run, and the code stays `NOSTR_PUBKEY_NOT_REGISTERED`.
+It runs only for a key with no user yet, after the signature and nonce have been checked, so it never sees a key whose holder hasn't proved it. Signing in with a linked key and `nostr.addPubkey` skip it. `false` answers `403` with `NOSTR_SIGN_UP_NOT_ALLOWED` and creates nothing; a throw is a `500`, never a sign-up. With `disableSignUp` set it doesn't run, and the code stays `NOSTR_PUBKEY_NOT_REGISTERED`.
 
-`profile` is the kind `0` profile also used to [fill the user](#filling-the-user-from-the-profile), fetched once for both. It is `null` without `relays` or when no relay has one, and it is self-claimed: a `nip05` in it is not verified. `request` is `undefined` for `auth.api` calls from the server.
+`profile` is the kind `0` profile also used to [fill the user](#filling-the-user-from-the-profile), fetched once for both. It is `null` without `relays` or when no relay has one, and it is self-claimed: a `nip05` in it is not verified. The second argument is the endpoint context, as in Better Auth's own callbacks: `ctx.headers` and `ctx.request` are there, and `ctx.request` is `undefined` for `auth.api` calls from the server.
 
 ## How it works
 

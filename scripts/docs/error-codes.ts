@@ -46,7 +46,7 @@ export const ERROR_DOCS: Record<NostrErrorCode, ErrorDoc> = {
     when: "`disableSignUp` is set and the key has no user.",
     fix: "Sign in another way and link the key with `nostr.addPubkey` first.",
   },
-  NOSTR_SIGN_UP_DISABLED: {
+  NOSTR_SIGN_UP_NOT_ALLOWED: {
     from: "server",
     status: "403",
     when: "`allowSignUp` returned `false` for a key that has no user.",

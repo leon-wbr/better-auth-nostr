@@ -328,7 +328,7 @@ const guardStorage = async <T>(
 const signUp = async (
   ctx: GenericEndpointContext,
   opts: NostrOptions | undefined,
-  { pubkey, npub, profile }: Omit<NostrSignUpCandidate, "request">,
+  { pubkey, npub, profile }: NostrSignUpCandidate,
 ): Promise<{ user: User; nostrPubkey: NostrPubkey }> => {
   const email =
     (await opts?.generateEmail?.(npub, pubkey)) ??
@@ -471,13 +471,10 @@ const signIn = async (
       npub: nip19.npubEncode(pubkey),
       profile: await lookupProfile(opts, pubkey),
     };
-    if (
-      opts?.allowSignUp &&
-      !(await opts.allowSignUp({ ...candidate, request: ctx.request }))
-    ) {
+    if (opts?.allowSignUp && !(await opts.allowSignUp(candidate, ctx))) {
       throw APIError.from(
         "FORBIDDEN",
-        NOSTR_ERROR_CODES.NOSTR_SIGN_UP_DISABLED,
+        NOSTR_ERROR_CODES.NOSTR_SIGN_UP_NOT_ALLOWED,
       );
     }
     ({ user, nostrPubkey } = await signUp(ctx, opts, candidate));

@@ -180,7 +180,7 @@ Rename the model or its columns with Better Auth's `schema` option, as for its o
 | `relayTimeoutMs?` | `5000` | How long to wait on relays, in milliseconds. |
 | `disableSignUp?` | `false` | Reject sign-ins from keys that are not linked to a user yet (`NOSTR_PUBKEY_NOT_REGISTERED`) instead of creating a user. |
 | ~~`disableImplicitSignUp?`~~ | `undefined` | **Deprecated** Use `disableSignUp`; removed in 1.0. |
-| `allowSignUp?` | `every new pubkey may sign up` | Decides, sync or async, whether a pubkey with no user yet may sign up. Runs on sign-in only, after the NIP-98 event and nonce have been verified; never for linked keys or `nostr.addPubkey`, and not at all when `disableSignUp` is set. `false` rejects with `NOSTR_SIGN_UP_DISABLED` (403) and creates nothing; a throw propagates. |
+| `allowSignUp?` | `every new pubkey may sign up` | Decides, sync or async, whether a pubkey with no user yet may sign up. Gets the endpoint context too, as Better Auth's own callbacks do, with `ctx.request` and `ctx.headers` (no `request` for `auth.api` calls). Runs on sign-in only, after the NIP-98 event and nonce have been verified; never for linked keys or `nostr.addPubkey`, and not at all when `disableSignUp` is set. `false` rejects with `NOSTR_SIGN_UP_NOT_ALLOWED` (403) and creates nothing; a throw propagates. |
 | `schema?` | `undefined` | Rename the pubkey model and its columns, for an existing table, as with Better Auth's own plugins. **Example** ``{ nostrPubkey: { modelName: "nostr_keys", fields: { publicKey: "pub_key" } } }`` |
 | `schema.nostrPubkey?` | `...` | - |
 | `schema.nostrPubkey.modelName?` | `undefined` | - |
