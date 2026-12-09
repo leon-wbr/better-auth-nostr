@@ -43,6 +43,7 @@ export const nostr = (options?: NostrOptions) => {
   return {
     id: "nostr",
     version: PACKAGE_VERSION,
+    options,
     /** @hidden */
     init(ctx) {
       if (!ctx.options.baseURL && !options?.allowDynamicBaseURL) {

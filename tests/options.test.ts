@@ -100,7 +100,7 @@ describe("schema option", () => {
   });
 
   it("lets schema win over the deprecated aliases", () => {
-    const schema = nostr({ modelName: "old", schema: renamed }).schema
+    const schema: Model = nostr({ modelName: "old", schema: renamed }).schema
       .nostrPubkey;
     expect(schema.modelName).toBe("nostrIdentity");
   });

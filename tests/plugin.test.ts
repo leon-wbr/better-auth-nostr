@@ -7,6 +7,11 @@ describe("nostr() server plugin factory", () => {
     expect(nostr().id).toBe("nostr");
   });
 
+  it("exposes the options it was created with, as Better Auth's plugins do", () => {
+    const options = { disableSignUp: true };
+    expect(nostr(options).options).toBe(options);
+  });
+
   it("registers the three endpoints", () => {
     const plugin = nostr();
     expect(plugin.endpoints.getNostrNonce).toBeDefined();
@@ -18,7 +23,6 @@ describe("nostr() server plugin factory", () => {
   it("registers a nostrPubkey schema with the right fields", () => {
     const schema = nostr().schema?.nostrPubkey;
     expect(schema).toBeDefined();
-    expect(schema!.modelName).toBe("nostrPubkey");
     expect(schema!.fields.publicKey?.unique).toBe(true);
     expect(schema!.fields.publicKey?.index).toBe(true);
     expect(schema!.fields.publicKey?.required).toBe(true);
@@ -31,12 +35,6 @@ describe("nostr() server plugin factory", () => {
     });
     expect(schema!.fields.createdAt?.type).toBe("date");
     expect(schema!.fields.name?.required).toBe(false);
-  });
-
-  it("honors options.modelName", () => {
-    expect(
-      nostr({ modelName: "nostrIdentity" }).schema?.nostrPubkey.modelName,
-    ).toBe("nostrIdentity");
   });
 
   it("honors options.fields renaming", () => {

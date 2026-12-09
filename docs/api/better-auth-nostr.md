@@ -66,6 +66,7 @@ The server plugin.
 | ------ | ------ | ------ |
 | `id` | `"nostr"` | `"nostr"` |
 | `version` | `string` | `PACKAGE_VERSION` |
+| `options` | [`NostrOptions`](better-auth-nostr/client.md#nostroptions) \| `undefined` | - |
 
 ## References
 
