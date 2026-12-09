@@ -74,7 +74,7 @@ Implicit sign-up is on by default: any key that passes the checks above gets a n
 
 - It runs only after the NIP-98 event and the nonce have been checked and the nonce consumed, so it only sees a pubkey that proved it holds the key, and an unsigned request can't probe an allowlist.
 - It runs only for a key with no pubkey row: neither existing users nor `addPubkey` are gated.
-- `false` writes nothing and answers `403 NOSTR_SIGN_UP_DISABLED`; a throwing callback is a 500, never an implicit yes.
+- `false` writes nothing and answers `403 NOSTR_SIGN_UP_NOT_ALLOWED`; a throwing callback is a 500, never an implicit yes.
 - `disableImplicitSignUp` is checked first, so the callback never runs when it is set.
 - The `profile` it receives is the self-claimed kind `0` event, or `null` without `relays` or when no relay answers. A relay can withhold it, and its `nip05` is unverified, so a gate must not grant access on profile content alone.
 
