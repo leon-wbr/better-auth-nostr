@@ -253,7 +253,11 @@ describe("client sign-in", () => {
     });
 
     expect(result.error).toBeNull();
-    expect(notified).toEqual(["$sessionSignal", "$listPubkeys"]);
+    expect(notified).toEqual([
+      "$listPubkeys",
+      "$sessionSignal",
+      "$listPubkeys",
+    ]);
     expect(result.data?.pubkey.publicKey).toBe(secondary.publicKey);
     expect(result.data?.pubkey.name).toBe("Backup key");
   });
@@ -279,7 +283,7 @@ describe("client sign-in", () => {
     });
 
     expect(result.error).not.toBeNull();
-    expect(notified).toEqual(["$sessionSignal"]);
+    expect(notified).toEqual(["$listPubkeys", "$sessionSignal"]);
   });
 });
 

@@ -374,7 +374,7 @@ The client plugin. Its options are `RelayOptions`.
 | Name | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
 | `id` | `"nostr"` | `"nostr"` | - |
-| `getAtoms()` | (`$fetch`) => `object` | - | `listPubkeys` is a query atom over the signed-in user's keys, refreshed after a key is added, renamed or removed and after sign-out; with the React client it is `authClient.useListPubkeys()`. |
+| `getAtoms()` | (`$fetch`) => `object` | - | `listPubkeys` is a query atom over the signed-in user's keys, refreshed after a key is added, renamed or removed and after sign-in and sign-out; with the React client it is `authClient.useListPubkeys()`. |
 
 ***
 

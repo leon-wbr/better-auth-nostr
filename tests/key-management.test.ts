@@ -416,4 +416,27 @@ describe("client actions", () => {
     await settlesOn(null);
     unsubscribe();
   });
+
+  it("refreshes the listPubkeys atom after a Nostr sign-in", async () => {
+    vi.stubGlobal("window", {});
+    const client = clientFor(createTestAuth());
+    const atom = client.$store.atoms.listPubkeys as ReadableAtom<{
+      data: NostrPubkeyListItem[] | null;
+      isPending: boolean;
+    }>;
+    const unsubscribe = atom.subscribe(() => {});
+    await vi.waitFor(() =>
+      expect(atom.get()).toMatchObject({ isPending: false, data: null }),
+    );
+
+    for (const key of [makeKeypair(), makeKeypair()]) {
+      await client.signIn.nostr({ nsec: nip19.nsecEncode(key.secretKey) });
+      await vi.waitFor(() =>
+        expect(atom.get().data).toEqual([
+          expect.objectContaining({ publicKey: key.publicKey }),
+        ]),
+      );
+    }
+    unsubscribe();
+  });
 });

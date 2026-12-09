@@ -149,6 +149,7 @@ const atomListeners = [
   {
     signal: "$listPubkeys",
     matcher: (path: string) =>
+      path === NOSTR_PATHS.login ||
       path === NOSTR_PATHS.addPubkey ||
       path === NOSTR_PATHS.updatePubkey ||
       path === NOSTR_PATHS.removePubkey ||
@@ -344,8 +345,8 @@ export const nostrClient = <O extends RelayOptions = RelayOptions>(
       getNostrActions($fetch, { $store }, options, relayOptions),
     /**
      * `listPubkeys` is a query atom over the signed-in user's keys, refreshed
-     * after a key is added, renamed or removed and after sign-out; with the
-     * React client it is `authClient.useListPubkeys()`.
+     * after a key is added, renamed or removed and after sign-in and sign-out;
+     * with the React client it is `authClient.useListPubkeys()`.
      */
     getAtoms: ($fetch) => {
       const $listPubkeys = atom<unknown>();
