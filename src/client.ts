@@ -168,14 +168,11 @@ const atomListeners = [
 const withToken = (
   fetchOptions: ClientFetchOption | undefined,
   token: string,
-) => ({
-  ...Object.fromEntries(
-    Object.entries(fetchOptions?.headers ?? {}).filter(
-      ([name]) => name.toLowerCase() !== "authorization",
-    ),
-  ),
-  authorization: token,
-});
+) => {
+  const headers = new Headers(fetchOptions?.headers as HeadersInit | undefined);
+  headers.set("authorization", token);
+  return headers;
+};
 
 /** Builds the actions `nostrClient` installs; for wiring them into a custom client. */
 export const getNostrActions = (
