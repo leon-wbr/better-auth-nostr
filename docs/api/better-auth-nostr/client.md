@@ -210,6 +210,27 @@ A row of the `nostrPubkey` model, as stored and as returned to clients.
 | <a id="property-createdat"></a> `createdAt` | `Date` | - |
 | <a id="property-lastusedat"></a> `lastUsedAt?` | `Date` \| `null` | When the pubkey last signed in; null until then. |
 
+***
+
+### NostrPubkeyListItem
+
+An entry of `nostr.listPubkeys` and of the `listPubkeys` atom.
+
+#### Extends
+
+- `Pick`\<[`NostrPubkey`](#nostrpubkey), `"id"` \| `"publicKey"` \| `"createdAt"`\>
+
+#### Properties
+
+| Property | Type |
+| ------ | ------ |
+| <a id="property-id-1"></a> `id` | `string` |
+| <a id="property-publickey-1"></a> `publicKey` | `string` |
+| <a id="property-createdat-1"></a> `createdAt` | `Date` |
+| <a id="property-npub"></a> `npub` | `string` |
+| <a id="property-name-1"></a> `name` | `string` \| `null` |
+| <a id="property-lastusedat-1"></a> `lastUsedAt` | `Date` \| `null` |
+
 ## Type Aliases
 
 ### NostrProfileMetadata
@@ -284,11 +305,11 @@ Identity and email never come from a self-claimed kind 0 profile.
 
 | Property | Type |
 | ------ | ------ |
-| <a id="property-name-1"></a> `name?` | `string` |
+| <a id="property-name-2"></a> `name?` | `string` |
 | <a id="property-image"></a> `image?` | `string` |
 | <a id="property-email"></a> `email?` | `never` |
 | <a id="property-emailverified"></a> `emailVerified?` | `never` |
-| <a id="property-id-1"></a> `id?` | `never` |
+| <a id="property-id-2"></a> `id?` | `never` |
 
 ***
 

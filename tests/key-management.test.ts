@@ -3,7 +3,7 @@ import type { ReadableAtom } from "nanostores";
 import { nip19 } from "nostr-tools";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nostrClient } from "../src/client";
-import type { NostrPubkey } from "../src/types";
+import type { NostrPubkeyListItem } from "../src/types";
 import {
   cookiesFromResponse,
   createTestAuth,
@@ -384,7 +384,7 @@ describe("client actions", () => {
     const main = makeKeypair();
     await client.signIn.nostr({ nsec: nip19.nsecEncode(main.secretKey) });
     const atom = client.$store.atoms.listPubkeys as ReadableAtom<{
-      data: NostrPubkey[] | null;
+      data: NostrPubkeyListItem[] | null;
     }>;
     const unsubscribe = atom.subscribe(() => {});
     const settlesOn = (expected: unknown) =>

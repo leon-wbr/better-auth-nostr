@@ -39,7 +39,7 @@ import {
   type SignerSource,
   withTimeout,
 } from "./signer";
-import type { NostrPubkey, RelayOptions } from "./types";
+import type { NostrPubkey, NostrPubkeyListItem, RelayOptions } from "./types";
 
 type ActionError = {
   code: NostrErrorCode;
@@ -349,7 +349,7 @@ export const nostrClient = <O extends RelayOptions = RelayOptions>(
      */
     getAtoms: ($fetch) => {
       const $listPubkeys = atom<unknown>();
-      const listPubkeys = useAuthQuery<NostrPubkey[]>(
+      const listPubkeys = useAuthQuery<NostrPubkeyListItem[]>(
         $listPubkeys,
         NOSTR_PATHS.listPubkeys,
         $fetch,

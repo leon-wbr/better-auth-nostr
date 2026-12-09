@@ -29,7 +29,12 @@ import * as z from "zod";
 import { endpointURL, NOSTR_PATHS } from "./endpoints";
 import { NOSTR_ERROR_CODES } from "./error-codes";
 import { fetchProfile, type NostrProfile } from "./profile";
-import type { NostrMappedUser, NostrOptions, NostrPubkey } from "./types";
+import type {
+  NostrMappedUser,
+  NostrOptions,
+  NostrPubkey,
+  NostrPubkeyListItem,
+} from "./types";
 
 const DEFAULT_NONCE_TTL = 5 * 60 * 1000;
 const PUBKEY_REGEX = /^[a-f0-9]{64}$/i;
@@ -593,14 +598,16 @@ export const listPubkeys = (_opts?: NostrOptions) =>
         where: [{ field: "userId", value: ctx.context.session.user.id }],
       });
       return ctx.json(
-        rows.map((row) => ({
-          id: row.id,
-          publicKey: row.publicKey,
-          npub: nip19.npubEncode(row.publicKey),
-          name: row.name ?? null,
-          createdAt: row.createdAt,
-          lastUsedAt: row.lastUsedAt ?? null,
-        })),
+        rows.map(
+          (row): NostrPubkeyListItem => ({
+            id: row.id,
+            publicKey: row.publicKey,
+            npub: nip19.npubEncode(row.publicKey),
+            name: row.name ?? null,
+            createdAt: row.createdAt,
+            lastUsedAt: row.lastUsedAt ?? null,
+          }),
+        ),
       );
     },
   );
