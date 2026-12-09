@@ -20,6 +20,12 @@ describe("nostr() server plugin factory", () => {
     expect(plugin.endpoints.addPubkey).toBeDefined();
   });
 
+  it("names each endpoint's OpenAPI operation after its auth.api key", () => {
+    for (const [key, endpoint] of Object.entries(nostr().endpoints)) {
+      expect(endpoint.options.metadata?.openapi?.operationId).toBe(key);
+    }
+  });
+
   it("registers a nostrPubkey schema with the right fields", () => {
     const schema = nostr().schema?.nostrPubkey;
     expect(schema).toBeDefined();
