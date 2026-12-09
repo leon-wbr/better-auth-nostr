@@ -1,10 +1,12 @@
 import type { BetterAuthPluginDBSchema } from "@better-auth/core/db";
 
-/** A fresh copy on every call, because `mergeSchema` renames in place. */
+/**
+ * A fresh copy on every call: `mergeSchema` copies since Better Auth 1.7.19
+ * but renamed in place before, and the plugin supports `^1.7.0`.
+ */
 export const nostrSchema = () =>
   ({
     nostrPubkey: {
-      modelName: "nostrPubkey",
       fields: {
         name: { type: "string", required: false },
         publicKey: {
