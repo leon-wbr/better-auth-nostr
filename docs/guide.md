@@ -157,7 +157,7 @@ The server queries only your `relays`. Unlike the browser, it never follows rela
 
 ### Verified NIP-05
 
-A profile's `nip05` is a claim anyone can write. `verifyNip05` makes the server check it at sign-up: it fetches `https://<domain>/.well-known/nostr.json?name=<name>` and, when `names[name]` is the signing pubkey, stores the identifier on the key's row as `nip05` (lower-case `name@domain`, `_@domain` for a bare domain) with `nip05VerifiedAt`. `nostr.listPubkeys` returns both, so the app has a NIP-05 it can show as verified.
+A profile's `nip05` is a claim anyone can write. `verifyNip05` makes the server check it at sign-up: it fetches `https://<domain>/.well-known/nostr.json?name=<name>` and, when `names[name]` is the signing pubkey, stores the identifier on the key's row as `nip05` (lower-case `name@domain`, `_@domain` for a bare domain) with `nip05VerifiedAt`. `nostr.listPubkeys` returns both, so the app has a NIP-05 it can show as verified. `nip05VerifiedAt` is a timestamp, not a boolean like Better Auth's `emailVerified`, because a `nostr.json` entry can be removed at any time: the date says how old the check is, so the app can decide when a verification is too old to show.
 
 ```ts
 nostr({
@@ -173,7 +173,7 @@ nostr({
 
 It needs `relays`, since the claim comes from the kind `0` profile, and fails at init without them. Without `required`, an existing key is not checked again.
 
-The request goes to a host named by user data, so it is hardened: HTTPS only, redirects refused (NIP-05 forbids following them), anything other than `200` fails, a 256 KiB response cap, and the timeout. IP literals are refused everywhere. Where `node:dns` exists (Node, Bun, Deno), a host that resolves to a private, loopback, link-local or multicast address, such as `10.0.0.1`, `169.254.169.254`, `::1` or `fd00::/8`, is refused too. The fetch resolves the host again, so DNS rebinding can still slip past that check, and Workers and Deno Deploy have no DNS API at all. `allowedDomains` is the boundary to rely on: set it whenever the server can reach anything internal.
+The request goes to a host named by user data, so it is hardened: HTTPS only, redirects refused (NIP-05 forbids following them), anything other than `200` fails, a 256 KiB response cap, and the timeout. IP literals, `.localhost` names and cloud metadata names such as `metadata.google.internal` are refused everywhere. Where `node:dns` exists (Node, Bun, Deno), a host that resolves to an address Better Auth's host classifier (`isPublicRoutableHost`) does not count as public, such as `10.0.0.1`, `169.254.169.254`, `::1` or `fd00::/8`, is refused too. The fetch resolves the host again, so DNS rebinding can still slip past that check, and Workers and Deno Deploy have no DNS API at all. `allowedDomains` is the boundary to rely on: set it whenever the server can reach anything internal.
 
 The two columns are optional, so adding them is not a breaking change, but run the migration: Better Auth checks the schema on every request and refuses until it matches. With `advanced.database.validateSchema: false`, a database without them still signs in, and the write is skipped with a warning, as for `lastUsedAt`.
 

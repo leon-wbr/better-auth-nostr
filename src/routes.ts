@@ -271,7 +271,8 @@ const defaultProfileMapping = ({ metadata }: NostrProfile): NostrMappedUser => {
   };
 };
 
-const loadProfile = (opts: NostrOptions | undefined, pubkey: string) =>
+/** Best effort: relay failures and a missing profile resolve to `null`. */
+const lookupProfile = (opts: NostrOptions | undefined, pubkey: string) =>
   opts?.relays
     ? fetchProfile(pubkey, {
         relays: opts.relays,
@@ -354,7 +355,7 @@ const signUp = async (
   pubkey: string,
 ): Promise<{ user: User; nostrPubkey: NostrPubkey; nip05: VerifiedNip05 }> => {
   // Fetched before the transaction, so the relay and NIP-05 waits never hold it open.
-  const profile = await loadProfile(opts, pubkey);
+  const profile = await lookupProfile(opts, pubkey);
   const nip05 = await verifiedNip05(opts, profile, pubkey);
   if (!nip05 && nip05Required(opts)) throw NIP05_NOT_VERIFIED();
   const userInfo = await userInfoFromProfile(ctx, opts, profile, "create");
@@ -503,7 +504,7 @@ const signIn = async (
     const required = nip05Required(opts);
     const profile =
       required || opts?.overrideUserInfoOnSignIn
-        ? await loadProfile(opts, pubkey)
+        ? await lookupProfile(opts, pubkey)
         : null;
     if (required) {
       nip05 = await verifiedNip05(opts, profile, pubkey);

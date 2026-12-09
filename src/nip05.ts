@@ -1,42 +1,25 @@
+import {
+  classifyHost,
+  isPublicRoutableHost,
+} from "@better-auth/core/utils/host";
 import { NIP05_REGEX } from "nostr-tools/nip05";
 
 export const DEFAULT_NIP05_TIMEOUT_MS = 5_000;
 const MAX_RESPONSE_BYTES = 256 * 1024;
 
-/** Private, loopback, link-local, CGNAT, multicast and reserved ranges. */
-const BLOCKED_SUBNETS: [string, number, "ipv4" | "ipv6"][] = [
-  ["0.0.0.0", 8, "ipv4"],
-  ["10.0.0.0", 8, "ipv4"],
-  ["100.64.0.0", 10, "ipv4"],
-  ["127.0.0.0", 8, "ipv4"],
-  ["169.254.0.0", 16, "ipv4"],
-  ["172.16.0.0", 12, "ipv4"],
-  ["192.168.0.0", 16, "ipv4"],
-  ["224.0.0.0", 3, "ipv4"],
-  ["::", 127, "ipv6"],
-  ["fc00::", 7, "ipv6"],
-  ["fe80::", 10, "ipv6"],
-  ["ff00::", 8, "ipv6"],
-];
-
 /**
- * Whether a host resolves to a blocked address, or `null` without `node:dns`
- * (Workers, Deno Deploy), where `allowedDomains` is the only boundary. The
- * fetch resolves the host again, so DNS rebinding can still get past it.
+ * Whether a host resolves to an address Better Auth's host classifier does not
+ * count as public (loopback, private, link-local, CGNAT, multicast, reserved),
+ * or `null` without `node:dns` (Workers, Deno Deploy), where `allowedDomains`
+ * is the only boundary. The fetch resolves the host again, so DNS rebinding
+ * can still get past it.
  */
 const loadPrivateHostCheck = async () => {
   try {
-    const [{ lookup }, { BlockList }] = await Promise.all([
-      import("node:dns/promises"),
-      import("node:net"),
-    ]);
-    const blocked = new BlockList();
-    for (const [network, prefix, type] of BLOCKED_SUBNETS) {
-      blocked.addSubnet(network, prefix, type);
-    }
+    const { lookup } = await import("node:dns/promises");
     return async (host: string) =>
-      (await lookup(host, { all: true })).some(({ address, family }) =>
-        blocked.check(address, family === 6 ? "ipv6" : "ipv4"),
+      (await lookup(host, { all: true })).some(
+        ({ address }) => !isPublicRoutableHost(address),
       );
   } catch {
     return null;
@@ -86,7 +69,8 @@ export const verifyNip05 = async (
       return null;
     }
     const url = new URL(`https://${domain}/.well-known/nostr.json`);
-    if (/^[\d.]+$/.test(url.hostname)) return null;
+    const { literal, kind } = classifyHost(url.hostname);
+    if (literal !== "fqdn" || kind !== "public") return null;
     privateHostCheck ??= loadPrivateHostCheck();
     if (await (await privateHostCheck)?.(url.hostname)) return null;
 
