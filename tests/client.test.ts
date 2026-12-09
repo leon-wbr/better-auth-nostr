@@ -109,8 +109,9 @@ describe("client sign-in", () => {
 
     const seen: string[] = [];
     const spyFetch = (async (path: string, init?: any) => {
-      if (init?.headers?.authorization) {
-        const event = await unpackEventFromToken(init.headers.authorization);
+      const token = new Headers(init?.headers).get("authorization");
+      if (token) {
+        const event = await unpackEventFromToken(token);
         seen.push(event.tags.find((t) => t[0] === "u")![1]!);
       }
       return ($fetch as any)(path, init);
@@ -404,8 +405,9 @@ describe("remote signer sign-in", () => {
 
       const sentTokens: string[] = [];
       const spyFetch = ((path: string, init?: any) => {
-        if (init?.headers?.authorization) {
-          sentTokens.push(init.headers.authorization);
+        const token = new Headers(init?.headers).get("authorization");
+        if (token) {
+          sentTokens.push(token);
         }
         return ($fetch as any)(path, init);
       }) as any;

@@ -36,8 +36,9 @@ describe("endpointURL", () => {
 
     const signed: string[] = [];
     const spyFetch = (async (path: string, init?: any) => {
-      if (init?.headers?.authorization) {
-        const event = await unpackEventFromToken(init.headers.authorization);
+      const token = new Headers(init?.headers).get("authorization");
+      if (token) {
+        const event = await unpackEventFromToken(token);
         signed.push(event.tags.find((t) => t[0] === "u")![1]!);
       }
       return ($fetch as any)(path, init);
