@@ -256,6 +256,45 @@ describe("client sign-in", () => {
     expect(result.data?.pubkey.publicKey).toBe(secondary.publicKey);
     expect(result.data?.pubkey.name).toBe("Backup key");
   });
+
+  it("keeps the NIP-98 header and the nonce when fetchOptions sets headers and body", async () => {
+    const auth = createTestAuth();
+    const { $store } = createTestStore();
+    const seen: Record<string, any>[] = [];
+    const $fetch = createTestFetch(auth);
+    const actions = getNostrActions(
+      ((path: string, init?: Record<string, any>) => {
+        seen.push(init ?? {});
+        return $fetch(path, init);
+      }) as typeof $fetch,
+      { $store },
+      { baseURL: TEST_ORIGIN } as any,
+    );
+    const fetchOptions = {
+      headers: { "x-trace": "1" },
+      body: { nonce: "from-the-caller" },
+    };
+
+    const signedIn = await actions.signIn.nostr(
+      { nsec: nsecFor(makeKeypair()) },
+      fetchOptions,
+    );
+    const added = await actions.nostr.addPubkey(
+      { nsec: nsecFor(makeKeypair()) },
+      fetchOptions,
+    );
+
+    expect(signedIn.error).toBeNull();
+    expect(added.error).toBeNull();
+    expect(seen.filter((init) => init.headers?.authorization)).toEqual([
+      expect.objectContaining({
+        headers: expect.objectContaining({ "x-trace": "1" }),
+      }),
+      expect.objectContaining({
+        headers: expect.objectContaining({ "x-trace": "1" }),
+      }),
+    ]);
+  });
 });
 
 describe("remote signer sign-in", () => {

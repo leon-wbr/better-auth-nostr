@@ -176,7 +176,7 @@ Because the nonce sits in both the signed payload and the body, tampering with e
 
 ### Linking a key
 
-`nostr.addPubkey` runs the same flow against `/nostr/add-pubkey`: it fetches a nonce for the new key, signs a NIP-98 event with it, and sends it alongside the existing session cookie. The endpoint requires both a valid session and a fresh nonce, so an intercepted token cannot be replayed to attach someone else's key. Linking a key the user already owns is a no-op; linking one owned by another account returns `409`, also when two users link the same key at the same moment.
+`nostr.addPubkey` runs the same flow against `/nostr/add-pubkey`: it fetches a nonce for the new key, signs a NIP-98 event with it, and sends it alongside the existing session cookie. The endpoint requires both a fresh session, checked against the database, and a fresh nonce, so an intercepted token cannot be replayed to attach someone else's key. Linking a key the user already owns is a no-op; linking one owned by another account returns `409`, also when two users link the same key at the same moment.
 
 ### Managing linked keys
 
@@ -215,3 +215,12 @@ The three sign-in endpoints carry their own rate limits, like Better Auth's magi
 ## Other Better Auth plugins
 
 Better Auth's two-factor plugin does not apply to Nostr sign-in. It only intercepts its own list of sign-in paths (email, username and phone number), the same as for passkey and SIWE sign-in.
+
+Better Auth's last-login-method plugin tells methods apart by path and knows no Nostr path, so it records nothing for a Nostr sign-in. Tell it the path:
+
+```ts
+lastLoginMethod({
+  customResolveMethod: (ctx) =>
+    ctx.path === "/sign-in/nostr" ? "nostr" : null,
+});
+```

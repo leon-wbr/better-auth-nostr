@@ -60,6 +60,43 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("POST /nostr/add-pubkey", () => {
+  it("requires a fresh session", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const auth = createTestAuth(undefined, { session: { freshAge: 60 } });
+    const { headers } = await signIn(auth);
+    vi.setSystemTime(Date.now() + 120_000);
+
+    const error = await errorOf(addKey(auth, headers));
+
+    expect(error.statusCode).toBe(403);
+    expect(error.body.code).toBe("SESSION_NOT_FRESH");
+    expect(await list(auth, headers)).toHaveLength(1);
+  });
+
+  it("checks the session in the database, not the cookie cache", async () => {
+    const auth = createTestAuth(undefined, {
+      session: { cookieCache: { enabled: true, maxAge: 300 } },
+    });
+    const { headers } = await signIn(auth);
+    await auth.api.revokeSessions({ headers });
+
+    const error = await errorOf(addKey(auth, headers));
+
+    expect(error.statusCode).toBe(401);
+  });
+
+  it("trims the name", async () => {
+    const auth = createTestAuth();
+    const { headers } = await signIn(auth);
+
+    expect((await addKey(auth, headers, "  laptop  ")).name).toBe("laptop");
+    expect((await errorOf(addKey(auth, headers, "   "))).body.code).toBe(
+      "VALIDATION_ERROR",
+    );
+  });
+});
+
 describe("GET /nostr/list-pubkeys", () => {
   it("lists the session user's pubkeys with npub, name and last use", async () => {
     const auth = createTestAuth();
@@ -125,6 +162,19 @@ describe("POST /nostr/update-pubkey", () => {
     expect(await list(auth, headers)).toContainEqual(
       expect.objectContaining({ id: added.id, name: "laptop" }),
     );
+  });
+
+  it("trims the name", async () => {
+    const auth = createTestAuth();
+    const { headers } = await signIn(auth);
+    const added = await addKey(auth, headers, "old");
+
+    const { pubkey } = await auth.api.updatePubkey({
+      body: { id: added.id, name: " desktop " },
+      headers,
+    });
+
+    expect(pubkey.name).toBe("desktop");
   });
 
   it("answers 404 for another user's pubkey and leaves it unchanged", async () => {
