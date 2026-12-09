@@ -64,9 +64,7 @@ export interface NostrOptions extends RelayOptions {
    * @defaultValue 300 (5 minutes)
    */
   nonceExpiresIn?: number;
-  /**
-   * @deprecated TODO(1.0): remove (#34). Use `nonceExpiresIn`, in seconds.
-   */
+  /** @deprecated Use `nonceExpiresIn`, in seconds; removed in 1.0. */
   nonceTtlMs?: number;
   /**
    * Your own nonce generator. Each call must return a fresh value of 8–249

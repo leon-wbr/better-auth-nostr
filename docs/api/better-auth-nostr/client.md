@@ -189,7 +189,7 @@ The server options of `nostr(options?)`. All are optional.
 | `schema.nostrPubkey.fields.lastUsedAt?` | `string` | `...` | - |
 | <a id="property-modelname"></a> ~~`modelName?`~~ | `string` | `undefined` | **Deprecated** Use `schema.nostrPubkey.modelName`; removed in 1.0. |
 | <a id="property-nonceexpiresin"></a> `nonceExpiresIn?` | `number` | `300 (5 minutes)` | How long an issued nonce stays valid, in seconds, like Better Auth's `expiresIn` options. |
-| <a id="property-noncettlms"></a> ~~`nonceTtlMs?`~~ | `number` | `undefined` | **Deprecated** TODO(1.0): remove (#34). Use `nonceExpiresIn`, in seconds. |
+| <a id="property-noncettlms"></a> ~~`nonceTtlMs?`~~ | `number` | `undefined` | **Deprecated** Use `nonceExpiresIn`, in seconds; removed in 1.0. |
 | <a id="property-getnonce"></a> `getNonce?` | () => `Promise`\<`string`\> | `16 random bytes as hex` | Your own nonce generator. Each call must return a fresh value of 8–249 characters from `[A-Za-z0-9_-]`; anything else makes `/nostr/nonce` fail. |
 | <a id="property-generateemail"></a> `generateEmail?` | (`npub`, `pubkey`) => `string` \| `Promise`\<`string`\> | `npub1…@nostr.placeholder.invalid` | The email of a user created at sign-in, sync or async. Receives the npub and the hex pubkey. |
 | <a id="property-fields"></a> ~~`fields?`~~ | `object` | `undefined` | **Deprecated** Use `schema.nostrPubkey.fields`; removed in 1.0. |
