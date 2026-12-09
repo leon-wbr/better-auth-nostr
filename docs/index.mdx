@@ -190,7 +190,8 @@ Rename the model or its columns with Better Auth's `schema` option, as for its o
 | `schema.nostrPubkey.fields.createdAt?` | `...` | - |
 | `schema.nostrPubkey.fields.lastUsedAt?` | `...` | - |
 | ~~`modelName?`~~ | `undefined` | **Deprecated** Use `schema.nostrPubkey.modelName`; removed in 1.0. |
-| `nonceTtlMs?` | `300000 (5 minutes)` | How long an issued nonce stays valid, in milliseconds. |
+| `nonceExpiresIn?` | `300 (5 minutes)` | How long an issued nonce stays valid, in seconds, like Better Auth's `expiresIn` options. |
+| ~~`nonceTtlMs?`~~ | `undefined` | **Deprecated** TODO(1.0): remove (#34). Use `nonceExpiresIn`, in seconds. |
 | `getNonce?` | `16 random bytes as hex` | Your own nonce generator. Each call must return a fresh value of 8–249 characters from `[A-Za-z0-9_-]`; anything else makes `/nostr/nonce` fail. |
 | `generateEmail?` | `npub1…@nostr.placeholder.invalid` | The email of a user created at sign-in, sync or async. Receives the npub and the hex pubkey. |
 | ~~`fields?`~~ | `undefined` | **Deprecated** Use `schema.nostrPubkey.fields`; removed in 1.0. |
