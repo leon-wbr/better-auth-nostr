@@ -51,34 +51,23 @@ type ActionResult<T> =
   | { data: T; error: null }
   | { data: null; error: ActionError };
 
-const STATUS_TEXT = {
-  400: "BAD_REQUEST",
-  408: "REQUEST_TIMEOUT",
-  500: "INTERNAL_SERVER_ERROR",
-} as const;
-
 /**
- * Better Auth's `{ data, error }` shape for a client-side failure, with the
- * passkey client's statuses: 400 for a failed signing, 500 for an unknown
- * error, and 408 for a signer timeout.
+ * Better Auth's `{ data, error }` shape for a client-side failure: 400
+ * "BAD_REQUEST" as the passkey client reports a failed ceremony, 408 for a
+ * signer timeout.
  */
 const clientError = (err: unknown): { data: null; error: ActionError } => {
   const code =
     err instanceof NostrClientError ? err.code : "NOSTR_UNKNOWN_ERROR";
-  const status =
-    code === "NOSTR_SIGNER_TIMEOUT"
-      ? 408
-      : code === "NOSTR_UNKNOWN_ERROR"
-        ? 500
-        : 400;
+  const timeout = code === "NOSTR_SIGNER_TIMEOUT";
   return {
     data: null,
     error: {
       code,
       message:
         err instanceof Error ? err.message : NOSTR_ERROR_CODES[code].message,
-      status,
-      statusText: STATUS_TEXT[status],
+      status: timeout ? 408 : 400,
+      statusText: timeout ? "REQUEST_TIMEOUT" : "BAD_REQUEST",
     },
   };
 };

@@ -455,8 +455,8 @@ describe("remote signer sign-in", () => {
       error: {
         code: "NOSTR_UNKNOWN_ERROR",
         message: "user denied",
-        status: 500,
-        statusText: "INTERNAL_SERVER_ERROR",
+        status: 400,
+        statusText: "BAD_REQUEST",
       },
     });
     expect(notified).toHaveLength(0);

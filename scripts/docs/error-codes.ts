@@ -120,7 +120,7 @@ export const ERROR_DOCS: Record<NostrErrorCode, ErrorDoc> = {
   },
   NOSTR_UNKNOWN_ERROR: {
     from: "client",
-    status: "500",
+    status: "400",
     when: "Anything else, such as a signer that refuses, an invalid `nsec` or a missing `baseURL`.",
     fix: "Read `error.message`. Outside a browser, set `baseURL` on the client.",
   },

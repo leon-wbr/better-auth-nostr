@@ -78,7 +78,7 @@ Unlinks one of the signed-in user's keys and deletes its `account` row. Needs a 
 
 - Body: `{ id }`.
 - Response: `{ status: true }`.
-- Errors: `NOSTR_PUBKEY_NOT_FOUND` (404) for an id the user doesn't own, `NOSTR_CANNOT_REMOVE_LAST_PUBKEY` (400) when it is the user's last way to sign in and `account.accountLinking.allowUnlinkingAll` is off. Without a session, `401`; with a session older than `session.freshAge`, `403 SESSION_NOT_FRESH`.
+- Errors: `NOSTR_PUBKEY_NOT_FOUND` (404) for an id the user doesn't own, `NOSTR_CANNOT_REMOVE_LAST_PUBKEY` (400) when it is the user's last way to sign in and `account.accountLinking.allowUnlinkingAll` is off. From 1.0 it answers Better Auth's `FAILED_TO_UNLINK_LAST_ACCOUNT` instead, the code `unlinkAccount` gives for the same rule, so an app handles one code for both. Without a session, `401`; with a session older than `session.freshAge`, `403 SESSION_NOT_FRESH`.
 
 ## Client actions
 
@@ -168,7 +168,7 @@ Besides these, the endpoints answer with Better Auth's own `VALIDATION_ERROR` (4
 
 ### From the client
 
-The client reports these before or instead of a request, in the shape Better Auth's passkey client uses: `statusText` is `"REQUEST_TIMEOUT"` for 408, `"INTERNAL_SERVER_ERROR"` for 500 and `"BAD_REQUEST"` for 400.
+The client reports these before or instead of a request, in the shape Better Auth's passkey client uses: `statusText` is `"REQUEST_TIMEOUT"` for 408 and `"BAD_REQUEST"` otherwise.
 
 <!-- generated:client-errors -->
 
@@ -181,6 +181,6 @@ The client reports these before or instead of a request, in the shape Better Aut
 | `NOSTR_SIGNER_KEY_MISMATCH` | 400 | The signer signed with a different key than it reported. | Sign in again with the key the signer holds now. |
 | `NOSTR_SIGNER_INVALID_EVENT` | 400 | The signer's event does not verify. | Try another signer, and report the broken one to its maintainers. |
 | `NOSTR_RELAYS_NOT_CONFIGURED` | 400 | `getProfile` without `nostrClient({ relays })`. | Pass `relays` to `nostrClient`. |
-| `NOSTR_UNKNOWN_ERROR` | 500 | Anything else, such as a signer that refuses, an invalid `nsec` or a missing `baseURL`. | Read `error.message`. Outside a browser, set `baseURL` on the client. |
+| `NOSTR_UNKNOWN_ERROR` | 400 | Anything else, such as a signer that refuses, an invalid `nsec` or a missing `baseURL`. | Read `error.message`. Outside a browser, set `baseURL` on the client. |
 
 <!-- /generated:client-errors -->
