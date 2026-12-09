@@ -374,13 +374,10 @@ const signUp = async (
   }
 };
 
-const nonceField = z
-  .string()
-  .min(1, "nonce is required")
-  .meta({
-    description:
-      "The nonce from /nostr/nonce, also signed into the token's payload.",
-  });
+const nonceField = z.string().min(1, "nonce is required").meta({
+  description:
+    "The nonce from /nostr/nonce, also signed into the token's payload.",
+});
 
 const keyName = z
   .string()
