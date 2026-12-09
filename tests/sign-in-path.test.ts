@@ -52,6 +52,24 @@ describe("sign-in path", () => {
     expect((await legacyLogin(auth, sign)).status).toBe(200);
   });
 
+  it("rejects a token replayed on /nostr/login after it signed in on /sign-in/nostr", async () => {
+    const auth = createTestAuth();
+    const keypair = makeKeypair();
+    const nonce = await issueNonce(auth, keypair);
+    const request = {
+      body: { nonce },
+      headers: new Headers({
+        authorization: await signLoginToken(keypair, nonce),
+      }),
+      asResponse: true,
+    } as const;
+
+    expect((await auth.api.signInNostr(request)).status).toBe(200);
+    const replay = await auth.api.loginNostr(request);
+    expect(replay.status).toBe(401);
+    expect(await replay.json()).toMatchObject({ code: "NOSTR_INVALID_NONCE" });
+  });
+
   it("warns once that /nostr/login is deprecated", async () => {
     const auth = createTestAuth();
     const warn = vi.spyOn((await auth.$context).logger, "warn");

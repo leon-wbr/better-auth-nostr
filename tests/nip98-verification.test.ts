@@ -107,6 +107,20 @@ describe.each(ENDPOINTS)("NIP-98 checks on %s", (path) => {
     expect(res.status).toBe(200);
   });
 
+  it.each([-55, 55])("tolerates a signer clock %i s off", async (offset) => {
+    const auth = createTestAuth();
+    const keypair = makeKeypair();
+    const nonce = await issueNonce(auth, keypair);
+
+    const res = await call(auth, path, {
+      nonce,
+      authorization: await signToken(keypair, path, nonce, {
+        createdAtOffset: offset,
+      }),
+    });
+    expect(res.status).toBe(200);
+  });
+
   it("rejects a missing Authorization header with 400", async () => {
     const auth = createTestAuth();
     const nonce = await issueNonce(auth, makeKeypair());
