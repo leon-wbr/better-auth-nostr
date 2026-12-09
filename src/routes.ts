@@ -37,7 +37,7 @@ import type {
   NostrPubkeyListItem,
 } from "./types";
 
-const DEFAULT_NONCE_TTL = 5 * 60 * 1000;
+const DEFAULT_NONCE_EXPIRES_IN = 5 * 60;
 const PUBKEY_REGEX = /^[a-f0-9]{64}$/i;
 
 const createDefaultNonce = () =>
@@ -407,7 +407,10 @@ export const getNostrNonce = (opts?: NostrOptions) =>
     },
     async (ctx) => {
       const { publicKey } = ctx.body;
-      const ttlMs = opts?.nonceTtlMs ?? DEFAULT_NONCE_TTL;
+      const ttlMs =
+        opts?.nonceExpiresIn !== undefined
+          ? opts.nonceExpiresIn * 1000
+          : (opts?.nonceTtlMs ?? DEFAULT_NONCE_EXPIRES_IN * 1000);
       const nonce = (await opts?.getNonce?.()) ?? createDefaultNonce();
       if (!NONCE_REGEX.test(nonce)) {
         throw new BetterAuthError(
