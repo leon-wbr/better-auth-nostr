@@ -21,15 +21,22 @@ const aborted = (signal: AbortSignal) =>
  * count as public (loopback, private, link-local, CGNAT, multicast, reserved),
  * or `null` without `node:dns` (Deno Deploy, Workers without `nodejs_compat`),
  * where `allowedDomains` is the only boundary. The lookup gives up at
- * `signal`, but `getaddrinfo` keeps its libuv thread until the resolver does.
- * The fetch resolves the host again, so DNS rebinding can still get past it.
+ * `signal`, but `getaddrinfo` keeps its libuv thread until the resolver does,
+ * so past `MAX_PENDING_LOOKUPS` unsettled lookups a host counts as private
+ * rather than queue more behind the pool's four threads (shared with `fs` and
+ * `crypto`). The fetch resolves the host again, so DNS rebinding can still get
+ * past it.
  */
+const MAX_PENDING_LOOKUPS = 2;
+let pendingLookups = 0;
 const loadPrivateHostCheck = async () => {
   try {
     const { lookup } = await import("node:dns/promises");
     return async (host: string, signal: AbortSignal) => {
+      if (pendingLookups >= MAX_PENDING_LOOKUPS) return true;
+      pendingLookups++;
       const addresses = await Promise.race([
-        lookup(host, { all: true }),
+        lookup(host, { all: true }).finally(() => pendingLookups--),
         aborted(signal),
       ]);
       return addresses.some(({ address }) => !isPublicRoutableHost(address));
