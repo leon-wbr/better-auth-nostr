@@ -17,6 +17,7 @@ const net = vi.hoisted(() => ({
   addresses: [{ address: "93.184.215.14", family: 4 }],
   lookups: [] as string[],
   hangLookup: false,
+  hungLookups: [] as (() => void)[],
 }));
 
 vi.mock("nostr-tools/pool", () => ({
@@ -31,7 +32,11 @@ vi.mock("nostr-tools/pool", () => ({
 vi.mock("node:dns/promises", () => ({
   lookup: async (host: string) => {
     net.lookups.push(host);
-    if (net.hangLookup) return new Promise(() => {});
+    if (net.hangLookup) {
+      return new Promise((resolve) =>
+        net.hungLookups.push(() => resolve(net.addresses)),
+      );
+    }
     return net.addresses;
   },
 }));
@@ -53,6 +58,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  for (const settle of net.hungLookups.splice(0)) settle();
   vi.unstubAllGlobals();
 });
 
@@ -157,6 +163,21 @@ describe("verifyNip05", () => {
 
     expect(await verify("alice@example.com", { timeoutMs: 20 })).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses while two timed-out DNS lookups still hold their threads, until they settle", async () => {
+    serve({ alice: PUBKEY });
+    net.hangLookup = true;
+    expect(await verify("alice@example.com", { timeoutMs: 20 })).toBeNull();
+    expect(await verify("alice@example.com", { timeoutMs: 20 })).toBeNull();
+    net.hangLookup = false;
+
+    expect(await verify("alice@example.com")).toBeNull();
+    expect(net.lookups).toHaveLength(2);
+
+    for (const settle of net.hungLookups.splice(0)) settle();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(await verify("alice@example.com")).toBe("alice@example.com");
   });
 
   it("refuses a response over the size cap", async () => {
