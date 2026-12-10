@@ -169,7 +169,7 @@ nostr({
 - `verifyNip05: true` verifies whatever domain the profile names. A mismatch or a failed request stores nothing, and sign-up goes ahead.
 - `allowedDomains` counts only identifiers on these hosts (exact, case-insensitive), and the server never contacts any other.
 - `required` refuses sign-up and sign-in with `403 NOSTR_IDENTIFIER_NOT_VERIFIED` unless the key has a verified identifier on an allowed domain. A refused sign-up leaves no user behind. Every sign-in of an existing key is verified again, so removing someone from `nostr.json` locks them out on their next sign-in, at the cost of a relay lookup and an HTTPS request per sign-in.
-- `timeoutMs` bounds the DNS lookup and the request together, 5000 by default. A lookup that runs out fails verification.
+- `timeoutMs` bounds the DNS lookup and the request together, 5000 by default. A lookup that runs out fails verification, but the system resolver keeps working on it in one of Node's four libuv threads, which `fs` and `crypto` share; while two such lookups are still unanswered, further verifications fail at once instead of taking more threads.
 
 It needs `relays`, since the claim comes from the kind `0` profile, and fails at init without them. Without `required`, an existing key is not checked again.
 
