@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.1](https://github.com/leon-wbr/better-auth-nostr/compare/v0.8.0...v0.8.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* compatibility with the admin plugin and the latest Better Auth, with interop recipes and examples ([#86](https://github.com/leon-wbr/better-auth-nostr/issues/86)) ([bd7d3cc](https://github.com/leon-wbr/better-auth-nostr/commit/bd7d3ccb7126b29bd7e8a21f2e0e126f2a3e549a))
+* **deps:** require nostr-tools 2.25 and check the NIP-98 window ourselves ([#93](https://github.com/leon-wbr/better-auth-nostr/issues/93)) ([92fa963](https://github.com/leon-wbr/better-auth-nostr/commit/92fa963ca27e7f2c9b72a57215ba323b4c0ad300))
+* the PR title check runs on pull_request, since GitHub blocks pull_request_target on public repos by default ([#88](https://github.com/leon-wbr/better-auth-nostr/issues/88)) ([093b528](https://github.com/leon-wbr/better-auth-nostr/commit/093b5280d34b1fbd7bcc4bfbaa45ea24565f5dd1))
+
 ## [0.8.0](https://github.com/leon-wbr/better-auth-nostr/compare/v0.7.0...v0.8.0) (2026-11-19)
 
 
