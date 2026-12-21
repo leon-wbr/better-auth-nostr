@@ -24,7 +24,7 @@ Each of these is covered by `tests/compat.test.ts`, which signs in through the r
   });
   ```
 
-- **anonymous.** A guest can sign in with Nostr, but the plugin's `onLinkAccount` does not fire yet: it only watches sign-in paths under `/sign-in/`, and Nostr sign-in is at `/nostr/login`. [#34](https://github.com/leon-wbr/better-auth-nostr/issues/34) moves it to `/sign-in/nostr`. Until then, the guest keeps its own user, and moving its data over is up to you.
+- **anonymous.** A guest can sign in with Nostr: sign-in is at `/sign-in/nostr`, so the plugin's `onLinkAccount` fires with the guest and the new user, and you move the guest's data over there. The deprecated `/nostr/login` alias doesn't link.
 
 ## Signers from other libraries
 
