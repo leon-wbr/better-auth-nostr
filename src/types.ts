@@ -133,5 +133,13 @@ export interface NostrPubkey {
   lastUsedAt?: Date | null | undefined;
 }
 
+/** An entry of `nostr.listPubkeys` and of the `listPubkeys` atom. */
+export interface NostrPubkeyListItem
+  extends Pick<NostrPubkey, "id" | "publicKey" | "createdAt"> {
+  npub: string;
+  name: string | null;
+  lastUsedAt: Date | null;
+}
+
 /** @deprecated Use `NostrPubkey`. */
 export type Nostr = NostrPubkey;
