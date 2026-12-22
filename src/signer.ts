@@ -254,6 +254,16 @@ export interface BunkerSignerOptions extends RemoteTransportOptions {
   timeoutMs?: number;
 }
 
+/** Returned rather than inlined: nostr-tools 2.25's types lack `timeout`. */
+const bunkerParams = (
+  options: RemoteTransportOptions,
+  ownedPool?: SimplePool,
+) => ({
+  pool: options.pool ?? ownedPool,
+  onauth: options.onAuthUrl,
+  timeout: 0,
+});
+
 const wrapBunker = (
   signer: BunkerSigner,
   clientSecretKey: Uint8Array,
@@ -331,11 +341,11 @@ export const createBunkerSigner = async (
 
   const clientSecretKey = options.clientSecretKey ?? generateSecretKey();
   const ownedPool = options.pool ? undefined : new SimplePool();
-  const signer = BunkerSigner.fromBunker(clientSecretKey, pointer, {
-    pool: options.pool ?? ownedPool,
-    onauth: options.onAuthUrl,
-    timeout: 0,
-  });
+  const signer = BunkerSigner.fromBunker(
+    clientSecretKey,
+    pointer,
+    bunkerParams(options, ownedPool),
+  );
 
   try {
     await withTimeout(
@@ -438,11 +448,7 @@ export const createNostrConnectSession = (
         const signer = await BunkerSigner.fromURI(
           clientSecretKey,
           uri,
-          {
-            pool: options.pool ?? ownedPool,
-            onauth: options.onAuthUrl,
-            timeout: 0,
-          },
+          bunkerParams(options, ownedPool),
           signal,
         );
         return wrapBunker(signer, clientSecretKey, ownedPool);
