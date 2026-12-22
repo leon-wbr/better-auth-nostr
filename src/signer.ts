@@ -91,9 +91,10 @@ type WindowNostr = {
 
 /**
  * NIP-46 requests park a promise until the signer answers over a relay. We
- * turn off the 30-second limit of `nostr-tools` (`timeout: 0`), which would
- * undercut `timeoutMs` with an error that has no code, so without this an
- * offline bunker or an ignored approval prompt hangs the caller forever.
+ * turn off the limits of `nostr-tools` (`timeout: 0`, and `authTimeout: 0`
+ * after an auth URL), which would undercut `timeoutMs` with an error that has
+ * no code, so without this an offline bunker or an ignored approval prompt
+ * hangs the caller forever.
  */
 export const withTimeout = async <T>(
   work: Promise<T>,
@@ -262,6 +263,7 @@ const bunkerParams = (
   pool: options.pool ?? ownedPool,
   onauth: options.onAuthUrl,
   timeout: 0,
+  authTimeout: 0,
 });
 
 const wrapBunker = (
@@ -444,13 +446,25 @@ export const createNostrConnectSession = (
           : timeoutMsOrSignal;
 
       const ownedPool = options.pool ? undefined : new SimplePool();
+      // `fromURI` would leave its `switch_relays` request behind. Following the
+      // answer replaces the subscription, which rejects every pending request,
+      // so ask for it here and be done with it before the caller sends any.
+      const params = {
+        ...bunkerParams(options, ownedPool),
+        skipSwitchRelays: true,
+        timeout: 3_000,
+        authTimeout: 3_000,
+      };
       try {
         const signer = await BunkerSigner.fromURI(
           clientSecretKey,
           uri,
-          bunkerParams(options, ownedPool),
+          params,
           signal,
         );
+        // `nostr-tools` 2.25.0 ignores both limits above.
+        await withTimeout(signer.switchRelays(), 3_000).catch(() => {});
+        params.timeout = params.authTimeout = 0;
         return wrapBunker(signer, clientSecretKey, ownedPool);
       } catch (error) {
         ownedPool?.destroy();
