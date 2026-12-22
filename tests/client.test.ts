@@ -662,6 +662,32 @@ describe("client signEvent", () => {
 });
 
 describe("client error paths", () => {
+  it.each([
+    "signIn.nostr",
+    "nostr.addPubkey",
+  ])("%s times out a signer whose getPublicKey never answers", async (action) => {
+    const { $store } = createTestStore();
+    const { signIn, nostr } = getNostrActions(
+      createTestFetch(createTestAuth()),
+      { $store },
+      { baseURL: TEST_ORIGIN } as any,
+    );
+    const run = action === "signIn.nostr" ? signIn.nostr : nostr.addPubkey;
+    const signer = {
+      getPublicKey: () => new Promise<never>(() => {}),
+      signEvent: async (event: EventTemplate) =>
+        finalizeEvent(event, makeKeypair().secretKey),
+    };
+
+    const result = await run({ signer, timeoutMs: 20 });
+
+    expect(result.data).toBeNull();
+    expect(result.error).toMatchObject({
+      code: "NOSTR_SIGNER_TIMEOUT",
+      status: 408,
+    });
+  });
+
   const nsecFor = (keypair: { secretKey: Uint8Array }) =>
     nip19.nsecEncode(keypair.secretKey);
   const noBaseUrl = {

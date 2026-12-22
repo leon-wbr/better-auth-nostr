@@ -24,6 +24,7 @@ export const createTestAuth = (
     rateLimit,
     session,
     account,
+    emailAndPassword = { enabled: false },
     db = createMemoryDb(options?.modelName ?? "nostrPubkey"),
     database = memoryAdapter(db),
   }: Pick<
@@ -35,6 +36,7 @@ export const createTestAuth = (
     | "rateLimit"
     | "session"
     | "account"
+    | "emailAndPassword"
   > & {
     db?: MemoryDB;
   } = {},
@@ -48,7 +50,7 @@ export const createTestAuth = (
     baseURL: TEST_ORIGIN,
     secret: "test-secret-do-not-use-in-production",
     database,
-    emailAndPassword: { enabled: false },
+    emailAndPassword,
     plugins: [nostr(options), ...plugins],
     advanced: { disableCSRFCheck: true },
   });
@@ -178,7 +180,7 @@ export const createTestStore = () => {
       notified.push(signal);
     },
     listen: () => {},
-    atoms: {},
+    atoms: { $listPubkeys: {}, $sessionSignal: {} },
   } as unknown as ClientStore;
   return { notified, $store };
 };

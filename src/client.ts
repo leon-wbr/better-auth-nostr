@@ -149,10 +149,11 @@ const atomListeners = [
   {
     signal: "$listPubkeys",
     matcher: (path: string) =>
-      path === NOSTR_PATHS.login ||
+      path.startsWith("/sign-in/") ||
       path === NOSTR_PATHS.addPubkey ||
       path === NOSTR_PATHS.updatePubkey ||
       path === NOSTR_PATHS.removePubkey ||
+      path === "/unlink-account" ||
       path === "/sign-out",
   },
   {
@@ -170,7 +171,9 @@ export const getNostrActions = (
 ) => {
   const notifyListeners = (path: NostrPath) => {
     for (const { signal, matcher } of atomListeners) {
-      if (matcher(path)) $store.notify(signal);
+      // A custom client may not register `$listPubkeys`, and `notify` throws
+      // on an unknown signal.
+      if (matcher(path) && signal in $store.atoms) $store.notify(signal);
     }
   };
 
@@ -207,7 +210,8 @@ export const getNostrActions = (
   const authorize = async (path: NostrPath, source?: SignerSource) => {
     try {
       const signer = await resolveSigner(source);
-      const publicKey = await signer.getPublicKey();
+      const timeoutMs = source?.timeoutMs ?? DEFAULT_SIGNER_TIMEOUT_MS;
+      const publicKey = await withTimeout(signer.getPublicKey(), timeoutMs);
       const response = await $fetch<{ nonce: string }, ServerError>(
         NOSTR_PATHS.nonce,
         { method: "POST", body: { publicKey }, throw: false },
@@ -219,7 +223,7 @@ export const getNostrActions = (
         signer,
         publicKey,
         { nonce },
-        source?.timeoutMs ?? DEFAULT_SIGNER_TIMEOUT_MS,
+        timeoutMs,
       );
       return ok({ nonce, token });
     } catch (err) {
@@ -352,8 +356,9 @@ export const nostrClient = <O extends RelayOptions = RelayOptions>(
       getNostrActions($fetch, { $store }, options, relayOptions),
     /**
      * `listPubkeys` is a query atom over the signed-in user's keys, refreshed
-     * after a key is added, renamed or removed and after sign-in and sign-out;
-     * with the React client it is `authClient.useListPubkeys()`.
+     * after a key is added, renamed, removed or unlinked, after a `/sign-in/*`
+     * request and after sign-out; with the React client it is
+     * `authClient.useListPubkeys()`.
      */
     getAtoms: ($fetch) => {
       const $listPubkeys = atom<unknown>();

@@ -37,7 +37,11 @@ export interface NostrSigner {
 const _signerCompat: NostrSigner = null as unknown as Signer;
 void _signerCompat;
 
-/** A signer backed by a live NIP-46 connection to a remote signer. */
+/**
+ * A signer backed by a live NIP-46 connection to a remote signer. Calling its
+ * `getPublicKey` or `signEvent` yourself waits until the signer answers or you
+ * `close()` it; `timeoutMs` only bounds the client actions.
+ */
 export interface RemoteNostrSigner extends NostrSigner {
   /** Persist alongside `bunkerUri` to resume without a new approval prompt. */
   clientSecretKey: Uint8Array;
@@ -86,9 +90,10 @@ type WindowNostr = {
 };
 
 /**
- * NIP-46 requests park a promise until the signer answers over a relay, and
- * `nostr-tools` never times them out. Without this, an offline bunker or an
- * ignored approval prompt hangs the caller forever with no error at all.
+ * NIP-46 requests park a promise until the signer answers over a relay. We
+ * turn off the 30-second limit of `nostr-tools` (`timeout: 0`), which would
+ * undercut `timeoutMs` with an error that has no code, so without this an
+ * offline bunker or an ignored approval prompt hangs the caller forever.
  */
 export const withTimeout = async <T>(
   work: Promise<T>,
@@ -249,6 +254,16 @@ export interface BunkerSignerOptions extends RemoteTransportOptions {
   timeoutMs?: number;
 }
 
+/** Returned rather than inlined: nostr-tools 2.25's types lack `timeout`. */
+const bunkerParams = (
+  options: RemoteTransportOptions,
+  ownedPool?: SimplePool,
+) => ({
+  pool: options.pool ?? ownedPool,
+  onauth: options.onAuthUrl,
+  timeout: 0,
+});
+
 const wrapBunker = (
   signer: BunkerSigner,
   clientSecretKey: Uint8Array,
@@ -326,10 +341,11 @@ export const createBunkerSigner = async (
 
   const clientSecretKey = options.clientSecretKey ?? generateSecretKey();
   const ownedPool = options.pool ? undefined : new SimplePool();
-  const signer = BunkerSigner.fromBunker(clientSecretKey, pointer, {
-    pool: options.pool ?? ownedPool,
-    onauth: options.onAuthUrl,
-  });
+  const signer = BunkerSigner.fromBunker(
+    clientSecretKey,
+    pointer,
+    bunkerParams(options, ownedPool),
+  );
 
   try {
     await withTimeout(
@@ -432,7 +448,7 @@ export const createNostrConnectSession = (
         const signer = await BunkerSigner.fromURI(
           clientSecretKey,
           uri,
-          { pool: options.pool ?? ownedPool, onauth: options.onAuthUrl },
+          bunkerParams(options, ownedPool),
           signal,
         );
         return wrapBunker(signer, clientSecretKey, ownedPool);

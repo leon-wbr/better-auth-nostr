@@ -45,7 +45,9 @@ key, a NIP-07 extension, or a NIP-46 remote signer. Every `Signer` from
 
 ### RemoteNostrSigner
 
-A signer backed by a live NIP-46 connection to a remote signer.
+A signer backed by a live NIP-46 connection to a remote signer. Calling its
+`getPublicKey` or `signEvent` yourself waits until the signer answers or you
+`close()` it; `timeoutMs` only bounds the client actions.
 
 #### Extends
 
@@ -401,7 +403,7 @@ The client plugin. Its options are `RelayOptions`.
 | Name | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
 | `id` | `"nostr"` | `"nostr"` | - |
-| `getAtoms()` | (`$fetch`) => `object` | - | `listPubkeys` is a query atom over the signed-in user's keys, refreshed after a key is added, renamed or removed and after sign-in and sign-out; with the React client it is `authClient.useListPubkeys()`. |
+| `getAtoms()` | (`$fetch`) => `object` | - | `listPubkeys` is a query atom over the signed-in user's keys, refreshed after a key is added, renamed, removed or unlinked, after a `/sign-in/*` request and after sign-out; with the React client it is `authClient.useListPubkeys()`. |
 
 ***
 
