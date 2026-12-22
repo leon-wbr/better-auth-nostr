@@ -532,6 +532,49 @@ describe("signers returned by createBunkerSigner and connect()", () => {
     expect(bunker.close).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    "createBunkerSigner",
+    "createNostrConnectSession",
+  ])("logout() on a silent signer from %s waits the documented 5 minutes", async (source) => {
+    const pool = stubPool();
+    vi.spyOn(BunkerSigner.prototype, "sendRequest").mockResolvedValueOnce(
+      "ack",
+    );
+    vi.spyOn(BunkerSigner, "fromURI").mockImplementation(
+      async (clientSecretKey, _uri, params) => {
+        const signer = BunkerSigner.fromBunker(
+          clientSecretKey,
+          {
+            pubkey: makeKeypair().publicKey,
+            relays: ["wss://relay.example.com"],
+            secret: null,
+          },
+          params,
+        );
+        await signer.sendRequest("connect", []);
+        return signer;
+      },
+    );
+    const signer =
+      source === "createBunkerSigner"
+        ? await connect({ pool })
+        : await createNostrConnectSession({ pool }).connect();
+
+    vi.useFakeTimers();
+    try {
+      const failed = vi.fn();
+      signer.logout().catch(failed);
+      await vi.advanceTimersByTimeAsync(299_999);
+      expect(failed).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(failed).toHaveBeenCalledWith(
+        expect.objectContaining({ code: "NOSTR_SIGNER_TIMEOUT" }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("wraps the signer from a nostrconnect session the same way", async () => {
     const bunker = fakeBunker();
     vi.spyOn(BunkerSigner, "fromURI").mockResolvedValue(bunker as never);

@@ -86,9 +86,10 @@ type WindowNostr = {
 };
 
 /**
- * NIP-46 requests park a promise until the signer answers over a relay, and
- * `nostr-tools` never times them out. Without this, an offline bunker or an
- * ignored approval prompt hangs the caller forever with no error at all.
+ * NIP-46 requests park a promise until the signer answers over a relay. We
+ * turn off the 30-second limit of `nostr-tools` (`timeout: 0`), which would
+ * undercut `timeoutMs` with an error that has no code, so without this an
+ * offline bunker or an ignored approval prompt hangs the caller forever.
  */
 export const withTimeout = async <T>(
   work: Promise<T>,
@@ -329,6 +330,7 @@ export const createBunkerSigner = async (
   const signer = BunkerSigner.fromBunker(clientSecretKey, pointer, {
     pool: options.pool ?? ownedPool,
     onauth: options.onAuthUrl,
+    timeout: 0,
   });
 
   try {
@@ -432,7 +434,11 @@ export const createNostrConnectSession = (
         const signer = await BunkerSigner.fromURI(
           clientSecretKey,
           uri,
-          { pool: options.pool ?? ownedPool, onauth: options.onAuthUrl },
+          {
+            pool: options.pool ?? ownedPool,
+            onauth: options.onAuthUrl,
+            timeout: 0,
+          },
           signal,
         );
         return wrapBunker(signer, clientSecretKey, ownedPool);

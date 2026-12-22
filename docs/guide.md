@@ -199,7 +199,7 @@ await authClient.nostr.updatePubkey({ id, name: "Laptop" });
 await authClient.nostr.removePubkey({ id });
 ```
 
-For a list that stays current, the client also has a `listPubkeys` query atom, like the passkey plugin's `listPasskeys`. It refetches after a key is added, renamed or removed and after sign-in and sign-out. With the React client:
+For a list that stays current, the client also has a `listPubkeys` query atom, like the passkey plugin's `listPasskeys`. It refetches after a key is added, renamed or removed (also through `unlinkAccount`), after a request to a `/sign-in/*` path, and after sign-out. Sign-up, passkey sign-in and two-factor verification use other paths, so call the `refetch` it returns after those. With the React client:
 
 ```tsx
 const { data: pubkeys, isPending } = authClient.useListPubkeys();

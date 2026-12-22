@@ -1,8 +1,11 @@
-import { createAuthClient } from "better-auth/client";
+import {
+  type BetterAuthClientPlugin,
+  createAuthClient,
+} from "better-auth/client";
 import type { ReadableAtom } from "nanostores";
 import { nip19 } from "nostr-tools";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nostrClient } from "../src/client";
+import { getNostrActions, nostrClient } from "../src/client";
 import type { NostrPubkeyListItem } from "../src/types";
 import {
   cookiesFromResponse,
@@ -334,23 +337,29 @@ describe("account backfill for keys linked before 0.8", () => {
   });
 });
 
-const clientFor = (auth: TestAuth) => {
+const fetchOptionsFor = (auth: TestAuth) => {
   let cookie = "";
-  return createAuthClient({
+  return {
+    customFetchImpl: async (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      const request = new Request(input, init);
+      if (cookie) request.headers.set("cookie", cookie);
+      const response = await auth.handler(request);
+      const set = response.headers.getSetCookie();
+      if (set.length) cookie = set.map((c) => c.split(";")[0]).join("; ");
+      return response;
+    },
+  };
+};
+
+const clientFor = (auth: TestAuth) =>
+  createAuthClient({
     baseURL: TEST_ORIGIN,
     plugins: [nostrClient()],
-    fetchOptions: {
-      customFetchImpl: async (input, init) => {
-        const request = new Request(input, init);
-        if (cookie) request.headers.set("cookie", cookie);
-        const response = await auth.handler(request);
-        const set = response.headers.getSetCookie();
-        if (set.length) cookie = set.map((c) => c.split(";")[0]).join("; ");
-        return response;
-      },
-    },
+    fetchOptions: fetchOptionsFor(auth),
   });
-};
 
 describe("client actions", () => {
   it("lists, renames and removes keys through authClient.nostr", async () => {
@@ -438,5 +447,72 @@ describe("client actions", () => {
       );
     }
     unsubscribe();
+  });
+
+  it("refreshes the listPubkeys atom after unlinkAccount and an email sign-in", async () => {
+    vi.stubGlobal("window", {});
+    const client = clientFor(
+      createTestAuth(undefined, {
+        emailAndPassword: { enabled: true },
+        db: { user: [], account: [], session: [], nostrPubkey: [] },
+      }),
+    );
+    const credentials = { email: "a@example.com", password: "password1234" };
+    await client.signUp.email({ ...credentials, name: "A" });
+    const [kept, unlinked] = [makeKeypair(), makeKeypair()];
+    for (const { secretKey } of [kept, unlinked]) {
+      await client.nostr.addPubkey({ nsec: nip19.nsecEncode(secretKey) });
+    }
+    const atom = client.$store.atoms.listPubkeys as ReadableAtom<{
+      data: NostrPubkeyListItem[] | null;
+    }>;
+    const unsubscribe = atom.subscribe(() => {});
+    const settlesOn = (keys: Keypair[] | undefined) =>
+      vi.waitFor(() =>
+        expect(atom.get().data?.map((p) => p.publicKey)).toEqual(
+          keys?.map((key) => key.publicKey),
+        ),
+      );
+    await settlesOn([kept, unlinked]);
+
+    const accounts = await client.listAccounts();
+    const { id } = accounts.data!.find(
+      (account) => account.accountId === unlinked.publicKey,
+    )!;
+    await client.unlinkAccount({ accountId: id });
+    await settlesOn([kept]);
+
+    await client.signOut();
+    await settlesOn(undefined);
+    await client.signIn.email(credentials);
+    await settlesOn([kept]);
+    unsubscribe();
+  });
+
+  it("works from a custom plugin that registers no listPubkeys atom", async () => {
+    const client = createAuthClient({
+      baseURL: TEST_ORIGIN,
+      fetchOptions: fetchOptionsFor(createTestAuth()),
+      plugins: [
+        {
+          id: "custom",
+          getActions: ($fetch, $store, options) =>
+            getNostrActions($fetch, { $store }, options),
+        } satisfies BetterAuthClientPlugin,
+      ],
+    });
+    const sessionSignal = vi.fn();
+    client.$store.atoms.$sessionSignal!.listen(sessionSignal);
+
+    const signedIn = await client.signIn.nostr({
+      nsec: nip19.nsecEncode(makeKeypair().secretKey),
+    });
+    const added = await client.nostr.addPubkey({
+      nsec: nip19.nsecEncode(makeKeypair().secretKey),
+    });
+
+    expect(signedIn.data?.user).toBeDefined();
+    expect(added.data?.pubkey).toBeDefined();
+    expect(sessionSignal).toHaveBeenCalledOnce();
   });
 });
