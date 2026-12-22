@@ -40,13 +40,13 @@ A sign-in is two requests. The flow for linking a key (`/nostr/add-pubkey`) is t
 
 ## Threats and mitigations
 
-Each row names the mitigation and the test that covers it. Test links point at the same commit.
+Each row names the mitigation and the test that covers it. Test links point at the same commit, or at a later one for a test added since.
 
 ### Forging or replaying a sign-in
 
 | Threat | Mitigation | Covered by |
 | --- | --- | --- |
-| Signing in as a key you don't hold | The event's signature is checked against its `pubkey`, and the session is for that pubkey ([routes.ts:96-106](https://github.com/leon-wbr/better-auth-nostr/blob/2fc33caf81ad30febb39a0097158d205cd6c71cf/src/routes.ts#L96-L106)). No test sends the endpoints a token with a bad signature; see [Untested mitigations](#untested-mitigations) |
+| Signing in as a key you don't hold | The event's signature is checked against its `pubkey`, and the session is for that pubkey ([routes.ts:96-106](https://github.com/leon-wbr/better-auth-nostr/blob/2fc33caf81ad30febb39a0097158d205cd6c71cf/src/routes.ts#L96-L106)). | [nip98-verification.test.ts:178](https://github.com/leon-wbr/better-auth-nostr/blob/ffe0ef5fb5be64045cd5c07e372e3c52274c2c67/tests/nip98-verification.test.ts#L178), for both endpoints |
 | Replaying a captured token | The nonce in the signed payload is deleted on first use. A second request with the same token finds no row and gets `401 NOSTR_INVALID_NONCE`, also when both arrive at once. | [integration.test.ts:88](https://github.com/leon-wbr/better-auth-nostr/blob/2fc33caf81ad30febb39a0097158d205cd6c71cf/tests/integration.test.ts#L88), [integration.test.ts:415](https://github.com/leon-wbr/better-auth-nostr/blob/2fc33caf81ad30febb39a0097158d205cd6c71cf/tests/integration.test.ts#L415), [adapters.test.ts:95](https://github.com/leon-wbr/better-auth-nostr/blob/2fc33caf81ad30febb39a0097158d205cd6c71cf/tests/adapters.test.ts#L95) on memory, SQLite and Postgres |
 | A nonce the server never issued, or one past its TTL | Only rows the server wrote can be consumed; Better Auth treats an expired row as missing. | [integration.test.ts:181](https://github.com/leon-wbr/better-auth-nostr/blob/2fc33caf81ad30febb39a0097158d205cd6c71cf/tests/integration.test.ts#L181), [nip98-verification.test.ts:177](https://github.com/leon-wbr/better-auth-nostr/blob/2fc33caf81ad30febb39a0097158d205cd6c71cf/tests/nip98-verification.test.ts#L177) |
 | Using a nonce issued for another key | The row holds the pubkey it was issued for and must match the signer ([routes.ts:66](https://github.com/leon-wbr/better-auth-nostr/blob/2fc33caf81ad30febb39a0097158d205cd6c71cf/src/routes.ts#L66)). | [nip98-verification.test.ts:205](https://github.com/leon-wbr/better-auth-nostr/blob/2fc33caf81ad30febb39a0097158d205cd6c71cf/tests/nip98-verification.test.ts#L205) |
@@ -129,7 +129,6 @@ These are open, listed here so the audit and users see them. None lets someone s
 
 These mitigations hold in the code but no test would fail if they broke:
 
-- **A bad signature on a NIP-98 token.** The tests change the URL, method, payload and time of a validly signed token, but none sends one whose signature doesn't verify, so dropping nostr-tools' `verifyEvent` from the path would go unnoticed.
 - **Forged or mismatched profile events from a relay.** `fetchProfile`'s tests mock the pool, so the signature and `authors` checks nostr-tools' pool makes are never exercised.
 - **Cross-site sign-in requests.** Nothing tests that a sign-in without the `Authorization` header, or from an untrusted origin, fails in a browser-shaped request; the `400 NOSTR_MISSING_TOKEN` test ([nip98-verification.test.ts:90](https://github.com/leon-wbr/better-auth-nostr/blob/2fc33caf81ad30febb39a0097158d205cd6c71cf/tests/nip98-verification.test.ts#L90)) covers only the header.
 

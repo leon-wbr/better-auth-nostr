@@ -48,6 +48,8 @@ Deprecated, removed in 1.0: the path of `/sign-in/nostr` before 0.9. It logs a w
 
 Upgrading from 0.8: Better Auth matches `disabledPaths`, `rateLimit.customRules`, captcha `endpoints` and hook matchers by path, and the same handler now also answers at `/sign-in/nostr`. Wherever your configuration names `/nostr/login`, add `/sign-in/nostr`, or the new path goes unprotected.
 
+With the anonymous plugin, a guest who signs in at `/sign-in/nostr`, which `signIn.nostr` now calls, is deleted afterwards; at `/nostr/login` they were kept. If your app moves the guest's data after `signIn.nostr` resolves, move it in the plugin's `onLinkAccount` instead, or keep the guest with `disableDeleteAnonymousUser: true` (see [Interop](interop.md#better-auth-plugins)).
+
 ### POST /nostr/add-pubkey
 
 Links the key that signed the token to the signed-in user. Needs a session, and like every session-authenticated Better Auth endpoint an `Origin` header matching `baseURL` (browsers send it; scripts must, or get `403`).
