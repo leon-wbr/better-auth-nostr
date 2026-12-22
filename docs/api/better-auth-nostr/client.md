@@ -45,7 +45,9 @@ key, a NIP-07 extension, or a NIP-46 remote signer. Every `Signer` from
 
 ### RemoteNostrSigner
 
-A signer backed by a live NIP-46 connection to a remote signer.
+A signer backed by a live NIP-46 connection to a remote signer. Calling its
+`getPublicKey` or `signEvent` yourself waits until the signer answers or you
+`close()` it; `timeoutMs` only bounds the client actions.
 
 #### Extends
 

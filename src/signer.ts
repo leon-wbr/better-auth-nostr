@@ -37,7 +37,11 @@ export interface NostrSigner {
 const _signerCompat: NostrSigner = null as unknown as Signer;
 void _signerCompat;
 
-/** A signer backed by a live NIP-46 connection to a remote signer. */
+/**
+ * A signer backed by a live NIP-46 connection to a remote signer. Calling its
+ * `getPublicKey` or `signEvent` yourself waits until the signer answers or you
+ * `close()` it; `timeoutMs` only bounds the client actions.
+ */
 export interface RemoteNostrSigner extends NostrSigner {
   /** Persist alongside `bunkerUri` to resume without a new approval prompt. */
   clientSecretKey: Uint8Array;

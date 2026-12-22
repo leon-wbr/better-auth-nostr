@@ -90,7 +90,7 @@ await signer.logout();
 
 **Resuming.** To resume a session later without a second approval prompt, persist both `signer.clientSecretKey` and `signer.bunkerUri`, then hand them back to `createBunkerSigner(bunkerUri, { clientSecretKey })`. This works for either flow: a `nostrconnect://` session learns its signer's pubkey and relays during the handshake, and `bunkerUri` is how you keep them.
 
-**Timeouts.** Every remote call is bounded by `timeoutMs`: 5 minutes by default, and settable per request through `signIn.nostr({ signer, timeoutMs })`. Without one, a signer that never answers would leave the promise pending forever, since NIP-46 requests have no deadline of their own. A timeout fails with `NOSTR_SIGNER_TIMEOUT` (status 408).
+**Timeouts.** Connecting and every client action are bounded by `timeoutMs`: 5 minutes by default, and settable per request through `signIn.nostr({ signer, timeoutMs })`. Without one, a signer that never answers would leave the promise pending forever, since NIP-46 requests have no deadline of their own; that is what happens if you call `signer.getPublicKey()` or `signer.signEvent()` yourself, so add your own timeout there. A timeout fails with `NOSTR_SIGNER_TIMEOUT` (status 408).
 
 **Permissions.** Both flows request only `sign_event:27235` by default, which is enough to authenticate and nothing else. Widen it with `perms` if your app also signs notes. Some signers ignore requested permissions and prompt for every signature; there, each signature waits on a human, which is what the next paragraph is about.
 
@@ -199,7 +199,7 @@ await authClient.nostr.updatePubkey({ id, name: "Laptop" });
 await authClient.nostr.removePubkey({ id });
 ```
 
-For a list that stays current, the client also has a `listPubkeys` query atom, like the passkey plugin's `listPasskeys`. It refetches after a key is added, renamed or removed (also through `unlinkAccount`), after a request to a `/sign-in/*` path, and after sign-out. Sign-up, passkey sign-in and two-factor verification use other paths, so call the `refetch` it returns after those. With the React client:
+For a list that stays current, the client also has a `listPubkeys` query atom, like the passkey plugin's `listPasskeys`. It refetches after a key is added, renamed or removed (also through `unlinkAccount`), after a successful client call to a `/sign-in/*` path, and after sign-out. Call the `refetch` it returns after anything else that changes the signed-in user, such as sign-up, passkey sign-in, two-factor verification or switching accounts with multiSession. With the React client:
 
 ```tsx
 const { data: pubkeys, isPending } = authClient.useListPubkeys();

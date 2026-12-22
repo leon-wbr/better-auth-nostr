@@ -106,7 +106,7 @@ Same flow against `/nostr/add-pubkey`, with the current session. `name` is a lab
 authClient.nostr.listPubkeys(fetchOptions?: BetterFetchOption)
 ```
 
-Calls `GET /nostr/list-pubkeys`. `data` is the list of the user's keys. The `listPubkeys` atom (`authClient.useListPubkeys()` in React) holds the same list and refetches after `addPubkey`, `updatePubkey`, `removePubkey`, `unlinkAccount`, any `/sign-in/*` request and sign-out.
+Calls `GET /nostr/list-pubkeys`. `data` is the list of the user's keys. The `listPubkeys` atom (`authClient.useListPubkeys()` in React) holds the same list and refetches after `addPubkey`, `updatePubkey`, `removePubkey`, `unlinkAccount`, any successful client call to `/sign-in/*` and sign-out.
 
 ### nostr.updatePubkey
 
