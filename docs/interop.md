@@ -24,7 +24,7 @@ Each of these is covered by `tests/compat.test.ts`, which signs in through the r
   });
   ```
 
-- **anonymous.** A guest can sign in with Nostr: sign-in is at `/sign-in/nostr`, so the plugin's `onLinkAccount` fires with the guest and the new user, and you move the guest's data over there. The deprecated `/nostr/login` alias doesn't link.
+- **anonymous.** A guest can sign in with Nostr: sign-in is at `/sign-in/nostr`, so the plugin's `onLinkAccount` fires with the guest and the new user, and you move the guest's data over there. The plugin then deletes the guest user, as after any other sign-in and also without an `onLinkAccount`; set `disableDeleteAnonymousUser: true` to keep the guest and move the data later. The deprecated `/nostr/login` alias neither links nor deletes.
 
 ## Signers from other libraries
 

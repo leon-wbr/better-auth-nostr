@@ -114,6 +114,30 @@ describe("anonymous", () => {
     });
     expect(session.data?.user.id).not.toBe(guest.data?.user.id);
   });
+
+  it.each([
+    ["deletes the guest by default", {}, false],
+    [
+      "keeps the guest with disableDeleteAnonymousUser",
+      { disableDeleteAnonymousUser: true },
+      true,
+    ],
+  ])("%s", async (_, options, kept) => {
+    const auth = betterAuth({
+      ...serverOptions,
+      plugins: [nostr(), anonymous(options)],
+    });
+    const client = clientFor(auth, [anonymousClient()]);
+    const { internalAdapter } = await auth.$context;
+
+    const guest = await client.signIn.anonymous();
+    const guestId = guest.data!.user.id;
+    expect(await internalAdapter.findUserById(guestId)).not.toBeNull();
+    await client.signIn.nostr(makeKey());
+
+    const found = await internalAdapter.findUserById(guestId);
+    expect(found !== null).toBe(kept);
+  });
 });
 
 describe("multiSession", () => {
