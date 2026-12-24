@@ -63,7 +63,7 @@ export interface NostrOptions extends RelayOptions {
    *
    * @defaultValue 300 (5 minutes)
    */
-  nonceExpiresIn?: number;
+  nonceExpiresIn?: number | undefined;
   /** @deprecated Use `nonceExpiresIn`, in seconds; removed in 1.0. */
   nonceTtlMs?: number | undefined;
   /**
