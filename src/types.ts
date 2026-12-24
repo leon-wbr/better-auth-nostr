@@ -1,4 +1,6 @@
+import type { InferOptionSchema } from "better-auth/types";
 import type { NostrProfile } from "./profile";
+import type { NostrSchema } from "./schema";
 
 /** `relays` and `relayTimeoutMs`: the client options of `nostrClient(options?)`, shared with the server options. */
 export interface RelayOptions {
@@ -38,52 +40,51 @@ export type NostrMappedUser = {
 /** The server options of `nostr(options?)`. All are optional. */
 export interface NostrOptions extends RelayOptions {
   /**
-   * @deprecated Has no effect. Use `disableImplicitSignUp` to reject pubkeys
-   * that are not linked to a user yet.
-   */
-  // TODO: implement requestSignup
-  disableSignUp?: boolean;
-  /**
    * Reject sign-ins from keys that are not linked to a user yet
    * (`NOSTR_PUBKEY_NOT_REGISTERED`) instead of creating a user.
    *
    * @defaultValue false
    */
-  disableImplicitSignUp?: boolean;
+  disableSignUp?: boolean | undefined;
+  /** @deprecated Use `disableSignUp`; removed in 1.0. */
+  disableImplicitSignUp?: boolean | undefined;
   /**
-   * Table name of the pubkey model.
+   * Rename the pubkey model and its columns, for an existing table, as with
+   * Better Auth's own plugins.
    *
-   * @defaultValue "nostrPubkey"
+   * @example `{ nostrPubkey: { modelName: "nostr_keys", fields: { publicKey: "pub_key" } } }`
    */
-  modelName?: string;
+  schema?: InferOptionSchema<NostrSchema> | undefined;
+  /** @deprecated Use `schema.nostrPubkey.modelName`; removed in 1.0. */
+  modelName?: string | undefined;
   /**
    * How long an issued nonce stays valid, in milliseconds.
    *
    * @defaultValue 300000 (5 minutes)
    */
-  nonceTtlMs?: number;
+  nonceTtlMs?: number | undefined;
   /**
    * Your own nonce generator. Each call must return a fresh value of 8–249
    * characters from `[A-Za-z0-9_-]`; anything else makes `/nostr/nonce` fail.
    *
    * @defaultValue 16 random bytes as hex
    */
-  getNonce?: () => Promise<string>;
+  getNonce?: (() => Promise<string>) | undefined;
   /**
    * The email of a user created at sign-in, sync or async. Receives the npub
    * and the hex pubkey.
    *
-   * @defaultValue `npub1…@nostr.local`
+   * @defaultValue `npub1…@nostr.placeholder.invalid`
    */
-  generateEmail?: (npub: string, pubkey: string) => string | Promise<string>;
-  /** Column names of the pubkey model, for an existing table: any of `name`, `publicKey`, `userId` and `createdAt`. */
-  fields?: {
-    name?: string;
-    publicKey?: string;
-    userId?: string;
-    createdAt?: string;
-    lastUsedAt?: string;
-  };
+  generateEmail?:
+    | ((npub: string, pubkey: string) => string | Promise<string>)
+    | undefined;
+  /** @deprecated Use `schema.nostrPubkey.fields`; removed in 1.0. */
+  fields?:
+    | NonNullable<
+        NonNullable<InferOptionSchema<NostrSchema>["nostrPubkey"]>["fields"]
+      >
+    | undefined;
   /**
    * Maps a `NostrProfile` to user fields, sync or async. The result is spread
    * over the default mapping; extra keys go to `user.additionalFields`;
@@ -91,9 +92,9 @@ export interface NostrOptions extends RelayOptions {
    *
    * @defaultValue `display_name` or `name`, and an `https:` `picture`
    */
-  mapProfileToUser?: (
-    profile: NostrProfile,
-  ) => NostrMappedUser | Promise<NostrMappedUser>;
+  mapProfileToUser?:
+    | ((profile: NostrProfile) => NostrMappedUser | Promise<NostrMappedUser>)
+    | undefined;
   /**
    * Rate limits per endpoint, in Better Auth's `{ window, max }` form (seconds,
    * requests). Like every Better Auth rate limit, they apply only where
@@ -101,9 +102,11 @@ export interface NostrOptions extends RelayOptions {
    *
    * @defaultValue nonce 10 per 60s, login 3 per 10s, add-pubkey 5 per 60s
    */
-  rateLimit?: Partial<
-    Record<"nonce" | "login" | "addPubkey", { window: number; max: number }>
-  >;
+  rateLimit?:
+    | Partial<
+        Record<"nonce" | "login" | "addPubkey", { window: number; max: number }>
+      >
+    | undefined;
   /**
    * Accept a server without `baseURL` or `BETTER_AUTH_URL`, whose URL, and so
    * the URL NIP-98 signatures are bound to, comes from each request's `Host`
@@ -112,14 +115,14 @@ export interface NostrOptions extends RelayOptions {
    *
    * @defaultValue false
    */
-  allowDynamicBaseURL?: boolean;
+  allowDynamicBaseURL?: boolean | undefined;
   /**
    * Also refresh an existing user from their profile on every sign-in, not
    * only at sign-up. Needs `relays`.
    *
    * @defaultValue false
    */
-  overrideUserInfoOnSignIn?: boolean;
+  overrideUserInfoOnSignIn?: boolean | undefined;
 }
 
 /** A row of the `nostrPubkey` model, as stored and as returned to clients. */

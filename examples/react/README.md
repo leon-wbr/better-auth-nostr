@@ -34,7 +34,7 @@ The UI generates throwaway keys for you — the **Generate** button next to any 
 
 For the paths that are tedious to drive by hand — nonce replay, a token signed for another URL, a spoofed `Host` header, add-pubkey without a session — `npm run smoke` runs them all against a server you already started with `npm run dev` and prints a pass/fail line for each. It reads the same `BETTER_AUTH_URL` and `AUTH_BASE_PATH` variables as the app.
 
-**Sign-in and implicit signup.** Generate an nsec, sign in, and confirm a user appears with an `npub1…@nostr.local` email. Sign out, sign back in with the same key, and confirm you land on the same user rather than a second one.
+**Sign-in and implicit signup.** Generate an nsec, sign in, and confirm a user appears with an `npub1…@nostr.placeholder.invalid` email. Sign out, sign back in with the same key, and confirm you land on the same user rather than a second one.
 
 **Remote signers (NIP-46).** Two flows, both under the same method toggle, and both available for sign-in and for linking a key.
 
@@ -79,7 +79,7 @@ sqlite3 local.db 'select count(*) from "nostrPubkey";'
 
 **Rate limiting.** Run with `AUTH_RATE_LIMIT=true` and hammer `/api/auth/nostr/nonce` — the endpoint is unauthenticated and writes a verification row per call, so confirm the global limiter actually covers it.
 
-**Email collisions.** Enable another provider in `app/lib/auth.server.ts` (`emailAndPassword: { enabled: true }`), register `npub1…@nostr.local` through it, then sign in with the matching key and see how the implicit-signup path reports the collision.
+**Email collisions.** Enable another provider in `app/lib/auth.server.ts` (`emailAndPassword: { enabled: true }`), register `npub1…@nostr.placeholder.invalid` through it, then sign in with the matching key and see how the implicit-signup path reports the collision.
 
 ## Talking to the API directly
 
