@@ -474,6 +474,7 @@ const signInOptions = (operationId: string, description: string) => ({
         200: { description: "Session created." },
         400: { description: "Bad request." },
         401: { description: "Unauthorized." },
+        403: { description: "Sign-in or sign-up refused." },
       },
     },
   },

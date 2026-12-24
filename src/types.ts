@@ -136,7 +136,12 @@ export interface NostrOptions extends RelayOptions {
    */
   verifyNip05?:
     | true
-    | { allowedDomains?: string[]; required?: boolean; timeoutMs?: number };
+    | {
+        allowedDomains?: string[] | undefined;
+        required?: boolean | undefined;
+        timeoutMs?: number | undefined;
+      }
+    | undefined;
 }
 
 /** A row of the `nostrPubkey` model, as stored and as returned to clients. */
