@@ -231,7 +231,7 @@ The three sign-in endpoints carry their own rate limits, like Better Auth's magi
 
 Better Auth's two-factor plugin does not apply to Nostr sign-in. It only intercepts its own list of sign-in paths (email, username and phone number), the same as for passkey and SIWE sign-in.
 
-Better Auth's last-login-method plugin tells methods apart by path and knows no Nostr path, so it records nothing for a Nostr sign-in. Tell it the path:
+Better Auth's last-login-method plugin tells methods apart by path and knows no Nostr path, so it records nothing for a Nostr sign-in. Tell it the path (and `/nostr/login` too, while clients from before 0.9 still use it):
 
 ```ts
 lastLoginMethod({

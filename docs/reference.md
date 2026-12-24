@@ -89,7 +89,7 @@ Every action resolves to Better Auth's `{ data, error }` and never throws. `erro
 ### signIn.nostr
 
 ```ts
-authClient.signIn.nostr(options?: SignerSource, fetchOptions?: BetterFetchOption)
+authClient.signIn.nostr(options?: SignerSource, fetchOptions?: ClientFetchOption)
 ```
 
 Fetches a nonce, signs the NIP-98 event and calls `/sign-in/nostr`. `data` is `{ session, user }`. On success the session store refreshes, so `useSession` picks up the new user.
@@ -97,7 +97,7 @@ Fetches a nonce, signs the NIP-98 event and calls `/sign-in/nostr`. `data` is `{
 ### nostr.addPubkey
 
 ```ts
-authClient.nostr.addPubkey(options?: SignerSource & { name?: string }, fetchOptions?: BetterFetchOption)
+authClient.nostr.addPubkey(options?: SignerSource & { name?: string }, fetchOptions?: ClientFetchOption)
 ```
 
 Same flow against `/nostr/add-pubkey`, with the current session. `name` is a label of 1–120 characters stored with the key. `data` is `{ pubkey }`.

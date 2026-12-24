@@ -768,6 +768,7 @@ export const removePubkey = (_opts?: NostrOptions) =>
               properties: { status: { type: "boolean" } },
             }),
             400: { description: "It is the user's last way to sign in." },
+            403: { description: "The session is not fresh." },
             404: { description: "No such pubkey for this user." },
           },
         },

@@ -319,6 +319,26 @@ describe("client sign-in", () => {
       .filter((sent) => sent.get("authorization")?.startsWith("Nostr "));
     expect(signed.map((sent) => sent.get("x-trace"))).toEqual(["1", "1"]);
   });
+
+  it("resolves to { data, error } also when fetchOptions sets throw: true", async () => {
+    const init: Record<string, any>[] = [];
+    const { $store } = createTestStore();
+    const $fetch = createTestFetch(createTestAuth());
+    const actions = getNostrActions(
+      ((path: string, options?: Record<string, any>) => {
+        init.push(options ?? {});
+        return $fetch(path, options);
+      }) as typeof $fetch,
+      { $store },
+      { baseURL: TEST_ORIGIN } as any,
+    );
+    const source = { nsec: nsecFor(makeKeypair()) };
+
+    await actions.signIn.nostr(source, { throw: true });
+    await actions.nostr.addPubkey(source, { throw: true });
+
+    expect(init.map((options) => options.throw)).toEqual(Array(4).fill(false));
+  });
 });
 
 describe("remote signer sign-in", () => {

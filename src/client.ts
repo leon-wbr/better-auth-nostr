@@ -258,6 +258,7 @@ export const getNostrActions = (
       method: "POST",
       headers: withToken(fetchOptions, authorized.data.token),
       body: { nonce: authorized.data.nonce },
+      throw: false,
     });
 
     if (!response.error) notifyListeners(NOSTR_PATHS.login);
@@ -278,6 +279,7 @@ export const getNostrActions = (
         method: "POST",
         headers: withToken(fetchOptions, authorized.data.token),
         body: { nonce: authorized.data.nonce, name: addOptions?.name },
+        throw: false,
       },
     );
     if (!response.error) notifyListeners(NOSTR_PATHS.addPubkey);
