@@ -300,6 +300,7 @@ function useSignerInput(defaultMethod: AuthMethod, perms?: string[]) {
     }
 
     const session = createNostrConnectSession({
+      relays: ["wss://relay.nsec.app"],
       metadata: CLIENT_METADATA,
       perms,
       onAuthUrl: openAuthUrl,
