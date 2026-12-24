@@ -440,18 +440,11 @@ export const getNostrNonce = (opts?: NostrOptions) =>
           operationId: "getNostrNonce",
           description: "Issue a one-time nonce bound to a Nostr public key.",
           responses: {
-            200: {
-              description: "Success",
-              content: {
-                "application/json": {
-                  schema: {
-                    type: "object",
-                    required: ["nonce"],
-                    properties: { nonce: { type: "string" } },
-                  },
-                },
-              },
-            },
+            200: jsonResponse("Nonce issued.", {
+              type: "object",
+              required: ["nonce"],
+              properties: { nonce: { type: "string" } },
+            }),
           },
         },
       },
@@ -484,7 +477,14 @@ const signInOptions = (operationId: string, description: string) => ({
       operationId,
       description,
       responses: {
-        200: { description: "Session created." },
+        200: jsonResponse("Session created.", {
+          type: "object",
+          required: ["session", "user"],
+          properties: {
+            session: { $ref: "#/components/schemas/Session" },
+            user: { $ref: "#/components/schemas/User" },
+          },
+        }),
         400: { description: "Bad request." },
         401: { description: "Unauthorized." },
       },
@@ -762,7 +762,11 @@ export const removePubkey = (_opts?: NostrOptions) =>
             "the user's last way to sign in unless " +
             "account.accountLinking.allowUnlinkingAll is set.",
           responses: {
-            200: { description: "Pubkey removed." },
+            200: jsonResponse("Pubkey removed.", {
+              type: "object",
+              required: ["status"],
+              properties: { status: { type: "boolean" } },
+            }),
             400: { description: "It is the user's last way to sign in." },
             404: { description: "No such pubkey for this user." },
           },

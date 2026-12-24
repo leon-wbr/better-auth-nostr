@@ -26,6 +26,15 @@ describe("nostr() server plugin factory", () => {
     }
   });
 
+  it("gives each endpoint an OpenAPI schema for its 200 response", () => {
+    for (const endpoint of Object.values(nostr().endpoints)) {
+      expect(
+        endpoint.options.metadata?.openapi?.responses?.[200],
+        endpoint.path,
+      ).toHaveProperty(["content", "application/json", "schema", "type"]);
+    }
+  });
+
   it("registers a nostrPubkey schema with the right fields", () => {
     const schema = nostr().schema?.nostrPubkey;
     expect(schema).toBeDefined();
