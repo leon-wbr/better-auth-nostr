@@ -50,7 +50,10 @@ describe("POST /nostr/nonce", () => {
 
     await expect(
       auth.api.getNostrNonce({ body: { publicKey: keypair.publicKey } }),
-    ).rejects.toThrow(/getNonce/);
+    ).rejects.toMatchObject({
+      statusCode: 500,
+      body: { code: "NOSTR_INVALID_NONCE_GENERATOR" },
+    });
   });
 });
 

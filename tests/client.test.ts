@@ -91,6 +91,7 @@ describe("$ERROR_CODES", () => {
         "NOSTR_SIGNER_INVALID_EVENT",
         "NOSTR_RELAYS_NOT_CONFIGURED",
         "NOSTR_UNKNOWN_ERROR",
+        "NOSTR_INVALID_NONCE_GENERATOR",
       ].sort(),
     );
     expect(nostrClient().$ERROR_CODES).toBe(nostr().$ERROR_CODES);

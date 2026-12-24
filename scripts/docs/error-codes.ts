@@ -58,6 +58,12 @@ export const ERROR_DOCS: Record<NostrErrorCode, ErrorDoc> = {
     when: "Storing the key failed.",
     fix: "Check the server log and the database, then retry.",
   },
+  NOSTR_INVALID_NONCE_GENERATOR: {
+    from: "server",
+    status: "500",
+    when: "`/nostr/nonce` when the `getNonce` option returned an invalid value.",
+    fix: "Return 8 to 249 characters from `[A-Za-z0-9_-]`; the server log names the rule.",
+  },
   NOSTR_PUBKEY_NOT_FOUND: {
     from: "server",
     status: "404",
