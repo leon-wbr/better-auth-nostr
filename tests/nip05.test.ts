@@ -165,6 +165,14 @@ describe("verifyNip05", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("verifies more identifiers at once than it resolves at once", async () => {
+    serve({ alice: PUBKEY });
+
+    expect(
+      await Promise.all([1, 2, 3, 4].map((n) => verify(`alice@${n}.example`))),
+    ).toEqual([1, 2, 3, 4].map((n) => `alice@${n}.example`));
+  });
+
   it("refuses while two timed-out DNS lookups still hold their threads, until they settle", async () => {
     serve({ alice: PUBKEY });
     net.hangLookup = true;
@@ -172,7 +180,7 @@ describe("verifyNip05", () => {
     expect(await verify("alice@example.com", { timeoutMs: 20 })).toBeNull();
     net.hangLookup = false;
 
-    expect(await verify("alice@example.com")).toBeNull();
+    expect(await verify("alice@example.com", { timeoutMs: 20 })).toBeNull();
     expect(net.lookups).toHaveLength(2);
 
     for (const settle of net.hungLookups.splice(0)) settle();

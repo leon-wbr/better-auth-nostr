@@ -17,29 +17,36 @@ const aborted = (signal: AbortSignal) =>
   });
 
 /**
+ * `getaddrinfo` keeps one of libuv's four threads (shared with `fs` and
+ * `crypto`) until the resolver answers, also after our timeout, so at most two
+ * lookups run at once and the rest wait for a slot.
+ */
+const MAX_PENDING_LOOKUPS = 2;
+const pendingLookups = new Set<Promise<void>>();
+
+/**
  * Whether a host resolves to an address Better Auth's host classifier does not
  * count as public (loopback, private, link-local, CGNAT, multicast, reserved),
  * or `null` without `node:dns` (Deno Deploy, Workers without `nodejs_compat`),
- * where `allowedDomains` is the only boundary. The lookup gives up at
- * `signal`, but `getaddrinfo` keeps its libuv thread until the resolver does,
- * so past `MAX_PENDING_LOOKUPS` unsettled lookups a host counts as private
- * rather than queue more behind the pool's four threads (shared with `fs` and
- * `crypto`). The fetch resolves the host again, so DNS rebinding can still get
- * past it.
+ * where `allowedDomains` is the only boundary. Rejects at `signal`, waiting for
+ * a slot included. The fetch resolves the host again, so DNS rebinding can
+ * still get past it.
  */
-const MAX_PENDING_LOOKUPS = 2;
-let pendingLookups = 0;
 const loadPrivateHostCheck = async () => {
   try {
     const { lookup } = await import("node:dns/promises");
     return async (host: string, signal: AbortSignal) => {
-      if (pendingLookups >= MAX_PENDING_LOOKUPS) return true;
-      pendingLookups++;
-      const addresses = await Promise.race([
-        lookup(host, { all: true }).finally(() => pendingLookups--),
-        aborted(signal),
-      ]);
-      return addresses.some(({ address }) => !isPublicRoutableHost(address));
+      const timedOut = aborted(signal);
+      while (pendingLookups.size >= MAX_PENDING_LOOKUPS) {
+        await Promise.race([...pendingLookups, timedOut]);
+      }
+      const addresses = lookup(host, { all: true });
+      const free = () => void pendingLookups.delete(settled);
+      const settled: Promise<void> = addresses.then(free, free);
+      pendingLookups.add(settled);
+      return (await Promise.race([addresses, timedOut])).some(
+        ({ address }) => !isPublicRoutableHost(address),
+      );
     };
   } catch {
     return null;
