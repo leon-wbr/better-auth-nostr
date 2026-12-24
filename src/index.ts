@@ -36,6 +36,7 @@ const DEPRECATED_OPTIONS = {
   disableImplicitSignUp: "disableSignUp",
   modelName: "schema.nostrPubkey.modelName",
   fields: "schema.nostrPubkey.fields",
+  nonceTtlMs: "nonceExpiresIn (in seconds)",
 } as const;
 
 /** The server plugin. */
