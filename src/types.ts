@@ -123,6 +123,27 @@ export interface NostrOptions extends RelayOptions {
    * @defaultValue false
    */
   overrideUserInfoOnSignIn?: boolean | undefined;
+  /**
+   * Check the `nip05` claim of the kind `0` profile against the domain's
+   * `nostr.json` at sign-up, and store a match on the pubkey row as `nip05` and
+   * `nip05VerifiedAt`. Needs `relays`. The server then makes an HTTPS request
+   * to a host named in the profile: `allowedDomains` limits it to your
+   * domains, `required` refuses sign-up and every sign-in (each re-verified)
+   * without a match (`NOSTR_IDENTIFIER_NOT_VERIFIED`), and `timeoutMs` bounds the
+   * DNS lookup and the request together (default 5000). A refused sign-in clears
+   * the stored identifier only when `nostr.json` answers without the key, not
+   * when it could not be checked.
+   *
+   * @defaultValue off
+   */
+  verifyNip05?:
+    | true
+    | {
+        allowedDomains?: string[] | undefined;
+        required?: boolean | undefined;
+        timeoutMs?: number | undefined;
+      }
+    | undefined;
 }
 
 /** A row of the `nostrPubkey` model, as stored and as returned to clients. */
@@ -134,6 +155,10 @@ export interface NostrPubkey {
   createdAt: Date;
   /** When the pubkey last signed in; null until then. */
   lastUsedAt?: Date | null | undefined;
+  /** The NIP-05 identifier `verifyNip05` last verified, as `name@domain`. */
+  nip05?: string | null | undefined;
+  /** When `nip05` was verified. */
+  nip05VerifiedAt?: Date | null | undefined;
 }
 
 /** An entry of `nostr.listPubkeys` and of the `listPubkeys` atom. */
@@ -142,6 +167,8 @@ export interface NostrPubkeyListItem
   npub: string;
   name: string | null;
   lastUsedAt: Date | null;
+  nip05: string | null;
+  nip05VerifiedAt: Date | null;
 }
 
 /** @deprecated Use `NostrPubkey`. */
