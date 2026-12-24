@@ -55,6 +55,29 @@ describe("POST /nostr/nonce", () => {
 });
 
 describe("POST /sign-in/nostr", () => {
+  it("leaves out user and session fields marked returned: false", async () => {
+    const hidden = {
+      type: "string",
+      required: false,
+      returned: false,
+      defaultValue: "secret",
+    } as const;
+    const auth = createTestAuth(undefined, {
+      user: { additionalFields: { note: hidden } },
+      session: { additionalFields: { note: hidden } },
+    });
+
+    const res = await performLogin(auth, makeKeypair());
+    const body = (await res.json()) as {
+      session: Record<string, unknown>;
+      user: Record<string, unknown>;
+    };
+
+    expect(res.status).toBe(200);
+    expect(body.user).not.toHaveProperty("note");
+    expect(body.session).not.toHaveProperty("note");
+  });
+
   it("creates a user + session on first login", async () => {
     const auth = createTestAuth();
     const keypair = makeKeypair();

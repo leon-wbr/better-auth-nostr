@@ -109,8 +109,9 @@ describe("client sign-in", () => {
 
     const seen: string[] = [];
     const spyFetch = (async (path: string, init?: any) => {
-      if (init?.headers?.authorization) {
-        const event = await unpackEventFromToken(init.headers.authorization);
+      const token = new Headers(init?.headers).get("authorization");
+      if (token) {
+        const event = await unpackEventFromToken(token);
         seen.push(event.tags.find((t) => t[0] === "u")![1]!);
       }
       return ($fetch as any)(path, init);
@@ -285,6 +286,59 @@ describe("client sign-in", () => {
     expect(result.error).not.toBeNull();
     expect(notified).toEqual(["$listPubkeys", "$sessionSignal"]);
   });
+
+  it("keeps the NIP-98 header and the nonce when fetchOptions sets headers and body", async () => {
+    const auth = createTestAuth();
+    const { $store } = createTestStore();
+    const seen: Record<string, any>[] = [];
+    const $fetch = createTestFetch(auth);
+    const actions = getNostrActions(
+      ((path: string, init?: Record<string, any>) => {
+        seen.push(init ?? {});
+        return $fetch(path, init);
+      }) as typeof $fetch,
+      { $store },
+      { baseURL: TEST_ORIGIN } as any,
+    );
+    const headers = { "x-trace": "1", Authorization: "Bearer from-the-caller" };
+    const body = { nonce: "from-the-caller" };
+
+    const signedIn = await actions.signIn.nostr(
+      { nsec: nsecFor(makeKeypair()) },
+      { headers, body },
+    );
+    const added = await actions.nostr.addPubkey(
+      { nsec: nsecFor(makeKeypair()) },
+      { headers: new Headers(headers), body },
+    );
+
+    expect(signedIn.error).toBeNull();
+    expect(added.error).toBeNull();
+    const signed = seen
+      .map((init) => new Headers(init.headers))
+      .filter((sent) => sent.get("authorization")?.startsWith("Nostr "));
+    expect(signed.map((sent) => sent.get("x-trace"))).toEqual(["1", "1"]);
+  });
+
+  it("resolves to { data, error } also when fetchOptions sets throw: true", async () => {
+    const init: Record<string, any>[] = [];
+    const { $store } = createTestStore();
+    const $fetch = createTestFetch(createTestAuth());
+    const actions = getNostrActions(
+      ((path: string, options?: Record<string, any>) => {
+        init.push(options ?? {});
+        return $fetch(path, options);
+      }) as typeof $fetch,
+      { $store },
+      { baseURL: TEST_ORIGIN } as any,
+    );
+    const source = { nsec: nsecFor(makeKeypair()) };
+
+    await actions.signIn.nostr(source, { throw: true });
+    await actions.nostr.addPubkey(source, { throw: true });
+
+    expect(init.map((options) => options.throw)).toEqual(Array(4).fill(false));
+  });
 });
 
 describe("remote signer sign-in", () => {
@@ -400,8 +454,9 @@ describe("remote signer sign-in", () => {
 
       const sentTokens: string[] = [];
       const spyFetch = ((path: string, init?: any) => {
-        if (init?.headers?.authorization) {
-          sentTokens.push(init.headers.authorization);
+        const token = new Headers(init?.headers).get("authorization");
+        if (token) {
+          sentTokens.push(token);
         }
         return ($fetch as any)(path, init);
       }) as any;

@@ -35,7 +35,7 @@ Until a key-rotation NIP is merged, rotation is "link the new key, then remove t
 2. Link the new key with `nostr.addPubkey({ signer: newSigner })`.
 3. Remove the old key with `nostr.removePubkey({ id })`, taking `id` from `nostr.listPubkeys()`.
 
-Removing needs a fresh session (Better Auth's `session.freshAge`, a day by default), so a long-lived session has to sign in again first. Because the new key is linked before the old one goes, the user never has zero ways to sign in, and the last-key rule doesn't get in the way.
+Linking and removing both need a fresh session (Better Auth's `session.freshAge`, a day by default), so a long-lived session has to sign in again first. Because the new key is linked before the old one goes, the user never has zero ways to sign in, and the last-key rule doesn't get in the way.
 
 This rotates the key in your app only. Followers on Nostr still follow the old key; moving them is what the drafts below are about.
 
