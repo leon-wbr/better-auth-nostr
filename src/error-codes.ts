@@ -24,14 +24,15 @@ export const NOSTR_ERROR_CODES = defineErrorCodes({
   NOSTR_CANNOT_REMOVE_LAST_PUBKEY:
     "Cannot remove the last way to sign in to this account",
   NOSTR_NO_SIGNER:
-    "No signer available — pass `signer`, pass `nsec`, or install a NIP-07 extension",
+    "No signer is available. Pass `signer` or `nsec`, or install a NIP-07 extension.",
   NOSTR_SIGNER_TIMEOUT: "The signer did not respond in time",
   NOSTR_SIGNER_TOO_SLOW: "The signer took too long to approve the request",
   NOSTR_SIGNER_CLOCK_SKEW: "The signer's clock is off",
   NOSTR_SIGNER_KEY_MISMATCH:
     "The signer signed with a different key than it reported",
   NOSTR_SIGNER_INVALID_EVENT: "The signer returned an invalid event",
-  NOSTR_RELAYS_NOT_CONFIGURED: "getProfile needs nostrClient({ relays })",
+  NOSTR_RELAYS_NOT_CONFIGURED:
+    "Relays are not configured. Set the `relays` option of `nostrClient`.",
   NOSTR_UNKNOWN_ERROR: "Nostr action failed",
 });
 
