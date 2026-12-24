@@ -179,7 +179,7 @@ describe("createNostrConnectSession", () => {
     expect(url.searchParams.get("name")).toBe("Test App");
   });
 
-  it("falls back to the old default relay with a deprecation warning when relays are omitted", () => {
+  it("falls back to the old default relay with a deprecation warning when relays are omitted", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     // @ts-expect-error relays are required; omitting them is deprecated
     const session = createNostrConnectSession();
@@ -189,6 +189,9 @@ describe("createNostrConnectSession", () => {
     expect(warn).toHaveBeenCalledWith(
       expect.stringMatching(/relays.*deprecated/),
     );
+
+    vi.spyOn(BunkerSigner, "fromURI").mockRejectedValue(new Error("offline"));
+    await expect(session.connect(50)).rejects.toThrow("offline");
   });
 
   it("does not warn when relays are passed", () => {
@@ -667,7 +670,10 @@ describe("signers returned by createBunkerSigner and connect()", () => {
     const signer =
       source === "createBunkerSigner"
         ? await connect({ pool })
-        : await createNostrConnectSession({ pool }).connect();
+        : await createNostrConnectSession({
+            relays: ["wss://relay.example.com"],
+            pool,
+          }).connect();
 
     vi.useFakeTimers();
     try {
