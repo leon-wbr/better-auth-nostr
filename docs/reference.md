@@ -164,7 +164,7 @@ Besides these, the endpoints answer with Better Auth's own `VALIDATION_ERROR` (4
 | `NOSTR_FAILED_TO_CREATE_PUBKEY` | 500 | Storing the key failed. | Check the server log and the database, then retry. |
 | `NOSTR_PUBKEY_NOT_FOUND` | 404 | `updatePubkey` or `removePubkey` for a key id the user does not own. | Take the id from `nostr.listPubkeys` for the signed-in user. |
 | `NOSTR_CANNOT_REMOVE_LAST_PUBKEY` | 400 | `removePubkey` for the user's last way to sign in. | Link another key or sign-in method first, or set `account.accountLinking.allowUnlinkingAll`. See [Key loss and recovery](key-loss.md). |
-| `NOSTR_IDENTIFIER_NOT_VERIFIED` | 403 | `verifyNip05.required` is set and the key's profile has no `nip05` that its domain's `nostr.json` maps to the key, on an allowed domain. | Publish a kind `0` profile with a `nip05` on an allowed domain, and add the key to that domain's `nostr.json`. |
+| `NOSTR_IDENTIFIER_NOT_VERIFIED` | 403 | `verifyNip05.required` is set and the key's profile has no `nip05` that its domain's `nostr.json` maps to the key, on an allowed domain, or it could not be checked, for example while the domain or the relays are down. | Publish a kind `0` profile with a `nip05` on an allowed domain, and add the key to that domain's `nostr.json`. After an outage, sign in again. |
 
 <!-- /generated:server-errors -->
 

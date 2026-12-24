@@ -130,7 +130,9 @@ export interface NostrOptions extends RelayOptions {
    * to a host named in the profile: `allowedDomains` limits it to your
    * domains, `required` refuses sign-up and every sign-in (each re-verified)
    * without a match (`NOSTR_IDENTIFIER_NOT_VERIFIED`), and `timeoutMs` bounds the
-   * DNS lookup and the request together (default 5000).
+   * DNS lookup and the request together (default 5000). A refused sign-in clears
+   * the stored identifier only when `nostr.json` answers without the key, not
+   * when it could not be checked.
    *
    * @defaultValue off
    */

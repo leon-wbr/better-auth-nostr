@@ -73,8 +73,8 @@ export const ERROR_DOCS: Record<NostrErrorCode, ErrorDoc> = {
   NOSTR_IDENTIFIER_NOT_VERIFIED: {
     from: "server",
     status: "403",
-    when: "`verifyNip05.required` is set and the key's profile has no `nip05` that its domain's `nostr.json` maps to the key, on an allowed domain.",
-    fix: "Publish a kind `0` profile with a `nip05` on an allowed domain, and add the key to that domain's `nostr.json`.",
+    when: "`verifyNip05.required` is set and the key's profile has no `nip05` that its domain's `nostr.json` maps to the key, on an allowed domain, or it could not be checked, for example while the domain or the relays are down.",
+    fix: "Publish a kind `0` profile with a `nip05` on an allowed domain, and add the key to that domain's `nostr.json`. After an outage, sign in again.",
   },
   NOSTR_NO_SIGNER: {
     from: "client",

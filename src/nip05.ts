@@ -74,7 +74,8 @@ const readCapped = async (body: ReadableStream<Uint8Array>) => {
 /**
  * Checks a NIP-05 claim against the domain's `nostr.json` without nostr-tools'
  * process-wide fetch. Resolves to the normalized `name@domain` when it maps to
- * `pubkey`, and to `null` on a mismatch or any failure.
+ * `pubkey`, to `false` when the document answers otherwise, and to `null` when
+ * it could not be checked: a refused claim or host, a timeout, any other failure.
  */
 export const verifyNip05 = async (
   claim: string,
@@ -83,7 +84,7 @@ export const verifyNip05 = async (
     allowedDomains,
     timeoutMs,
   }: { allowedDomains?: readonly string[]; timeoutMs: number },
-): Promise<string | null> => {
+): Promise<string | false | null> => {
   try {
     const [, local = "_", host] = claim.trim().match(NIP05_REGEX) ?? [];
     if (!host) return null;
@@ -111,11 +112,13 @@ export const verifyNip05 = async (
     if (res.status !== 200 || !res.body) return null;
     const text = await readCapped(res.body);
     if (text === null) return null;
-    const mapped = JSON.parse(text)?.names?.[name];
+    const names = JSON.parse(text)?.names;
+    if (typeof names !== "object" || names === null) return null;
+    const mapped = names[name];
     return typeof mapped === "string" &&
       mapped.toLowerCase() === pubkey.toLowerCase()
       ? `${name}@${domain}`
-      : null;
+      : false;
   } catch {
     return null;
   }

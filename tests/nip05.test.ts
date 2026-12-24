@@ -78,8 +78,22 @@ describe("verifyNip05", () => {
     expect(init?.redirect).toBe("manual");
   });
 
-  it("returns null when nostr.json maps the name to another pubkey", async () => {
-    serve({ alice: "b".repeat(64) });
+  it.each([
+    ["maps the name to another pubkey", { alice: "b".repeat(64) }],
+    ["does not list the name", { bob: PUBKEY }],
+  ])("returns false when nostr.json %s", async (_, names) => {
+    serve(names);
+
+    expect(await verify("alice@example.com")).toBe(false);
+  });
+
+  it.each([
+    ["404", () => new Response("", { status: 404 })],
+    ["503", () => new Response("", { status: 503 })],
+    ["200 that is not JSON", () => new Response("<html>maintenance</html>")],
+    ["200 without names", () => Response.json({ error: "unavailable" })],
+  ])("returns null, not false, on a %s", async (_, respond) => {
+    fetchMock.mockImplementation(async () => respond());
 
     expect(await verify("alice@example.com")).toBeNull();
   });
@@ -310,20 +324,74 @@ describe("verifyNip05 option", () => {
     expect(db).toMatchObject({ user: [], account: [], nostrPubkey: [] });
   });
 
-  it("refuses sign-in under required after removal from nostr.json", async () => {
-    const keypair = makeKeypair();
-    publishProfile(keypair, { nip05: "alice@example.com" });
-    serve({ alice: keypair.publicKey });
-    const auth = withNip05({ allowedDomains: ["example.com"], required: true });
-    expect((await signIn(auth, keypair)).res.status).toBe(200);
+  describe("with required, on a key that was verified before", () => {
+    const signInAgain = async (breakIt: (keypair: Keypair) => void) => {
+      const keypair = makeKeypair();
+      publishProfile(keypair, { nip05: "alice@example.com" });
+      serve({ alice: keypair.publicKey });
+      const auth = withNip05({
+        allowedDomains: ["example.com"],
+        required: true,
+        timeoutMs: 20,
+      });
+      const { headers } = await signIn(auth, keypair);
+      breakIt(keypair);
+      const { res } = await signIn(auth, keypair);
+      const [row] = await pubkeysOf(auth, headers);
+      return {
+        status: res.status,
+        code: ((await res.json()) as { code: string }).code,
+        row,
+      };
+    };
 
-    serve({});
-    const { res } = await signIn(auth, keypair);
+    it.each([
+      ["maps the name to another key", { alice: "b".repeat(64) }],
+      ["no longer lists the name", {}],
+    ])("refuses sign-in and clears the identifier when nostr.json %s", async (_, names) => {
+      expect(await signInAgain(() => serve(names))).toMatchObject({
+        status: 403,
+        code: "NOSTR_IDENTIFIER_NOT_VERIFIED",
+        row: { nip05: null, nip05VerifiedAt: null },
+      });
+    });
 
-    expect(res.status).toBe(403);
-    expect(((await res.json()) as { code: string }).code).toBe(
-      "NOSTR_IDENTIFIER_NOT_VERIFIED",
-    );
+    it.each<[string, (keypair: Keypair) => void]>([
+      ["the domain answers 503", () => serve({}, 503)],
+      [
+        "the request fails",
+        () => fetchMock.mockRejectedValue(new TypeError("fetch failed")),
+      ],
+      [
+        "DNS times out",
+        () => {
+          net.hangLookup = true;
+        },
+      ],
+      [
+        "no relay returns the profile",
+        () => {
+          net.relayEvent = null;
+        },
+      ],
+      [
+        "the profile no longer names an identifier",
+        (keypair) => publishProfile(keypair, { name: "alice" }),
+      ],
+      [
+        "the profile names a domain that is not allowed",
+        (keypair) => publishProfile(keypair, { nip05: "alice@other.example" }),
+      ],
+    ])("refuses sign-in but keeps the identifier when %s", async (_, breakIt) => {
+      expect(await signInAgain(breakIt)).toMatchObject({
+        status: 403,
+        code: "NOSTR_IDENTIFIER_NOT_VERIFIED",
+        row: {
+          nip05: "alice@example.com",
+          nip05VerifiedAt: expect.any(Date),
+        },
+      });
+    });
   });
 
   it("does not re-verify on sign-in unless required", async () => {

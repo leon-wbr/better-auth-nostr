@@ -233,7 +233,7 @@ The server options of `nostr(options?)`. All are optional.
 | <a id="property-ratelimit"></a> `rateLimit?` | `Partial`\<`Record`\<`"nonce"` \| `"login"` \| `"addPubkey"`, \{ `window`: `number`; `max`: `number`; \}\>\> | `nonce 10 per 60s, login 3 per 10s, add-pubkey 5 per 60s` | Rate limits per endpoint, in Better Auth's `{ window, max }` form (seconds, requests). Like every Better Auth rate limit, they apply only where `rateLimit.enabled` is on, by default in production. |
 | <a id="property-allowdynamicbaseurl"></a> `allowDynamicBaseURL?` | `boolean` | `false` | Accept a server without `baseURL` or `BETTER_AUTH_URL`, whose URL, and so the URL NIP-98 signatures are bound to, comes from each request's `Host` header. Without it the plugin warns at init, and refuses to start in production. |
 | <a id="property-overrideuserinfoonsignin"></a> `overrideUserInfoOnSignIn?` | `boolean` | `false` | Also refresh an existing user from their profile on every sign-in, not only at sign-up. Needs `relays`. |
-| <a id="property-verifynip05"></a> `verifyNip05?` | `true` \| \{ `allowedDomains?`: `string`[]; `required?`: `boolean`; `timeoutMs?`: `number`; \} | `off` | Check the `nip05` claim of the kind `0` profile against the domain's `nostr.json` at sign-up, and store a match on the pubkey row as `nip05` and `nip05VerifiedAt`. Needs `relays`. The server then makes an HTTPS request to a host named in the profile: `allowedDomains` limits it to your domains, `required` refuses sign-up and every sign-in (each re-verified) without a match (`NOSTR_IDENTIFIER_NOT_VERIFIED`), and `timeoutMs` bounds the DNS lookup and the request together (default 5000). |
+| <a id="property-verifynip05"></a> `verifyNip05?` | `true` \| \{ `allowedDomains?`: `string`[]; `required?`: `boolean`; `timeoutMs?`: `number`; \} | `off` | Check the `nip05` claim of the kind `0` profile against the domain's `nostr.json` at sign-up, and store a match on the pubkey row as `nip05` and `nip05VerifiedAt`. Needs `relays`. The server then makes an HTTPS request to a host named in the profile: `allowedDomains` limits it to your domains, `required` refuses sign-up and every sign-in (each re-verified) without a match (`NOSTR_IDENTIFIER_NOT_VERIFIED`), and `timeoutMs` bounds the DNS lookup and the request together (default 5000). A refused sign-in clears the stored identifier only when `nostr.json` answers without the key, not when it could not be checked. |
 
 ***
 
@@ -274,6 +274,8 @@ An entry of `nostr.listPubkeys` and of the `listPubkeys` atom.
 | <a id="property-npub"></a> `npub` | `string` |
 | <a id="property-name-1"></a> `name` | `string` \| `null` |
 | <a id="property-lastusedat-1"></a> `lastUsedAt` | `Date` \| `null` |
+| <a id="property-nip05-1"></a> `nip05` | `string` \| `null` |
+| <a id="property-nip05verifiedat-1"></a> `nip05VerifiedAt` | `Date` \| `null` |
 
 ## Type Aliases
 

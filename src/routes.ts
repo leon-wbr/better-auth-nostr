@@ -199,19 +199,26 @@ const updatePubkeyColumns = async (
   }
 };
 
-type VerifiedNip05 = { nip05: string; nip05VerifiedAt: Date } | null;
+/** The columns to store: nulls on a definite mismatch, `null` when unchecked. */
+type Nip05Check =
+  | { nip05: string; nip05VerifiedAt: Date }
+  | { nip05: null; nip05VerifiedAt: null }
+  | null;
 
-const verifiedNip05 = async (
+const checkNip05 = async (
   opts: NostrOptions | undefined,
   profile: NostrProfile | null,
   pubkey: string,
-): Promise<VerifiedNip05> => {
+): Promise<Nip05Check> => {
   const claim = profile?.metadata.nip05;
   if (!opts?.verifyNip05 || !claim) return null;
   const { allowedDomains, timeoutMs = DEFAULT_NIP05_TIMEOUT_MS } =
     opts.verifyNip05 === true ? {} : opts.verifyNip05;
   const nip05 = await verifyNip05(claim, pubkey, { allowedDomains, timeoutMs });
-  return nip05 ? { nip05, nip05VerifiedAt: new Date() } : null;
+  if (nip05 === null) return null;
+  return nip05
+    ? { nip05, nip05VerifiedAt: new Date() }
+    : { nip05: null, nip05VerifiedAt: null };
 };
 
 const nip05Required = (opts: NostrOptions | undefined) =>
@@ -358,11 +365,11 @@ const signUp = async (
   ctx: GenericEndpointContext,
   opts: NostrOptions | undefined,
   pubkey: string,
-): Promise<{ user: User; nostrPubkey: NostrPubkey; nip05: VerifiedNip05 }> => {
+): Promise<{ user: User; nostrPubkey: NostrPubkey; nip05: Nip05Check }> => {
   // Fetched before the transaction, so the relay and NIP-05 waits never hold it open.
   const profile = await lookupProfile(opts, pubkey);
-  const nip05 = await verifiedNip05(opts, profile, pubkey);
-  if (!nip05 && nip05Required(opts)) throw NIP05_NOT_VERIFIED();
+  const nip05 = await checkNip05(opts, profile, pubkey);
+  if (!nip05?.nip05 && nip05Required(opts)) throw NIP05_NOT_VERIFIED();
   const userInfo = await userInfoFromProfile(ctx, opts, profile, "create");
   const npub = nip19.npubEncode(pubkey);
   const email =
@@ -490,7 +497,7 @@ const signIn = async (
   let nostrPubkey = await findPubkeyRow(ctx, pubkey);
 
   let user: User | null = null;
-  let nip05: VerifiedNip05 = null;
+  let nip05: Nip05Check = null;
 
   if (!nostrPubkey) {
     if (opts?.disableSignUp || opts?.disableImplicitSignUp) {
@@ -513,12 +520,9 @@ const signIn = async (
         ? await lookupProfile(opts, pubkey)
         : null;
     if (required) {
-      nip05 = await verifiedNip05(opts, profile, pubkey);
-      if (!nip05) {
-        await updatePubkeyColumns(ctx, nostrPubkey.id, {
-          nip05: null,
-          nip05VerifiedAt: null,
-        });
+      nip05 = await checkNip05(opts, profile, pubkey);
+      if (!nip05?.nip05) {
+        if (nip05) await updatePubkeyColumns(ctx, nostrPubkey.id, nip05);
         throw NIP05_NOT_VERIFIED();
       }
     }
@@ -549,7 +553,7 @@ const signIn = async (
   }
 
   await updatePubkeyColumns(ctx, nostrPubkey.id, { lastUsedAt: new Date() });
-  if (nip05) await updatePubkeyColumns(ctx, nostrPubkey.id, nip05);
+  if (nip05?.nip05) await updatePubkeyColumns(ctx, nostrPubkey.id, nip05);
   await setSessionCookie(ctx, { session, user });
   return ctx.json({ session, user }, { status: 200 });
 };
