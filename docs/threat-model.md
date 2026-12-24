@@ -70,7 +70,7 @@ Each row names the mitigation and the test that covers it. Test links point at t
 
 Implicit sign-up is on by default: any key that passes the checks above gets a new user ([routes.ts:428-436](https://github.com/leon-wbr/better-auth-nostr/blob/2fc33caf81ad30febb39a0097158d205cd6c71cf/src/routes.ts#L428-L436)). Generating keys costs nothing, so an open install can be filled with users at the rate the sign-in limit allows. `disableSignUp`, whose 0.8.0 name `disableImplicitSignUp` still works until 1.0, rejects every key that isn't linked yet with `401 NOSTR_PUBKEY_NOT_REGISTERED`, tested at [integration.test.ts:196](https://github.com/leon-wbr/better-auth-nostr/blob/2fc33caf81ad30febb39a0097158d205cd6c71cf/tests/integration.test.ts#L196). Better Auth's `databaseHooks.user.create.before` can veto a user too, but sees only the user object.
 
-`allowSignUp` ([#73](https://github.com/leon-wbr/better-auth-nostr/issues/73), not released yet) adds a per-key decision between the two. Its design keeps these properties, which its tests have to cover:
+`allowSignUp` ([#73](https://github.com/leon-wbr/better-auth-nostr/issues/73), not in 0.8.0) adds a per-key decision between the two. It keeps these properties, covered by `tests/allow-sign-up.test.ts`:
 
 - It runs only after the NIP-98 event and the nonce have been checked and the nonce consumed, so it only sees a pubkey that proved it holds the key, and an unsigned request can't probe an allowlist.
 - It runs only for a key with no pubkey row: neither existing users nor `addPubkey` are gated.
