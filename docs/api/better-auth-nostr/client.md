@@ -279,7 +279,7 @@ An entry of `nostr.listPubkeys` and of the `listPubkeys` atom.
 | <a id="property-id-1"></a> `id` | `string` |
 | <a id="property-publickey-1"></a> `publicKey` | `string` |
 | <a id="property-createdat-1"></a> `createdAt` | `Date` |
-| <a id="property-npub"></a> `npub` | `string` |
+| <a id="property-npub-1"></a> `npub` | `string` |
 | <a id="property-name-1"></a> `name` | `string` \| `null` |
 | <a id="property-lastusedat-1"></a> `lastUsedAt` | `Date` \| `null` |
 
