@@ -72,10 +72,12 @@ export interface NostrOptions extends RelayOptions {
    *
    * @defaultValue every new pubkey may sign up
    */
-  allowSignUp?: (
-    candidate: NostrSignUpCandidate,
-    ctx: GenericEndpointContext,
-  ) => boolean | Promise<boolean>;
+  allowSignUp?:
+    | ((
+        candidate: NostrSignUpCandidate,
+        ctx: GenericEndpointContext,
+      ) => boolean | Promise<boolean>)
+    | undefined;
   /**
    * Rename the pubkey model and its columns, for an existing table, as with
    * Better Auth's own plugins.
