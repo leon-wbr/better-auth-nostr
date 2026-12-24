@@ -2,7 +2,9 @@ import {
   finalizeEvent,
   generateSecretKey,
   getPublicKey,
+  type Event as NostrEvent,
   nip19,
+  nip44,
 } from "nostr-tools";
 import { BunkerSigner } from "nostr-tools/nip46";
 import { verifyEvent } from "nostr-tools/pure";
@@ -281,6 +283,97 @@ describe("remote signer timeouts", () => {
   });
 });
 
+describe("a remote signer that answers late", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A pool with a NIP-46 signer behind it; the test sends its replies. */
+  const signerPool = () => {
+    const secretKey = generateSecretKey();
+    const pubkey = getPublicKey(secretKey);
+    const keyFor = (client: string) =>
+      nip44.getConversationKey(secretKey, client);
+    const subs = new Set<any>();
+    const requests: { id: string; method: string }[] = [];
+    const send = (client: string, message: object) => {
+      const content = nip44.encrypt(JSON.stringify(message), keyFor(client));
+      for (const sub of [...subs]) sub.onevent({ pubkey, content });
+    };
+    const pool: any = {
+      subscribe: (_relays: string[], _filter: unknown, sub: any) => {
+        subs.add(sub);
+        return {
+          close: () => {
+            if (subs.delete(sub)) queueMicrotask(() => sub.onclose?.("closed"));
+          },
+        };
+      },
+      publish: (_relays: string[], event: NostrEvent) => {
+        const request = JSON.parse(
+          nip44.decrypt(event.content, keyFor(event.pubkey)),
+        );
+        requests.push(request);
+        if (request.method === "connect")
+          send(event.pubkey, { id: request.id, result: "ack" });
+        return [Promise.resolve("ok")];
+      },
+    };
+    const idOf = (method: string) =>
+      requests.find((request) => request.method === method)?.id;
+    return { pool, pubkey, send, idOf };
+  };
+
+  it("waits past 5 minutes for an approval behind an auth URL", async () => {
+    vi.useFakeTimers();
+    const { pool, pubkey, send, idOf } = signerPool();
+    const onAuthUrl = vi.fn();
+    const signer = await createBunkerSigner(bunkerUriFor(pubkey), {
+      pool,
+      onAuthUrl,
+    });
+    const failed = vi.fn();
+    void signer.signEvent(template).catch(failed);
+    const error = "https://signer.example.com";
+    send(getPublicKey(signer.clientSecretKey), {
+      id: idOf("sign_event"),
+      result: "auth_url",
+      error,
+    });
+    expect(onAuthUrl).toHaveBeenCalledWith(error);
+
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [2_000, "other.example.com"],
+    [60_000, "example.com"],
+  ])("keeps a pending signature when switch_relays is answered after %i ms", async (delay, relay) => {
+    vi.useFakeTimers();
+    const { pool, send, idOf } = signerPool();
+    const session = createNostrConnectSession({
+      relays: ["wss://relay.example.com"],
+      secret: "s3cret",
+      pool,
+    });
+    const client = getPublicKey(session.clientSecretKey);
+    const failed = vi.fn();
+    const connecting = session.connect(new AbortController().signal);
+    void connecting.then((signer) => signer.signEvent(template)).catch(failed);
+    send(client, { id: "0", result: "s3cret" });
+    await vi.advanceTimersByTimeAsync(delay);
+    send(client, {
+      id: idOf("switch_relays"),
+      result: JSON.stringify(["wss://other.example.com"]),
+    });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(idOf("sign_event")).toBeDefined();
+    expect(failed).not.toHaveBeenCalled();
+    expect((await connecting).bunkerUri).toContain(relay);
+  });
+});
+
 describe("assertFreshlySigned", () => {
   // Only Date is faked: relay and signer timeouts still need real timers.
   const NOW_SECONDS = 1_800_000_000;
@@ -415,6 +508,7 @@ describe("signers returned by createBunkerSigner and connect()", () => {
       signEvent: vi.fn().mockResolvedValue(signed),
       close: vi.fn().mockResolvedValue(undefined),
       logout: vi.fn().mockResolvedValue(undefined),
+      switchRelays: vi.fn().mockResolvedValue(false),
     };
     vi.spyOn(BunkerSigner, "fromBunker").mockReturnValue(bunker as never);
     return bunker;
@@ -552,6 +646,7 @@ describe("signers returned by createBunkerSigner and connect()", () => {
           params,
         );
         await signer.sendRequest("connect", []);
+        vi.mocked(signer.sendRequest).mockResolvedValueOnce("null");
         return signer;
       },
     );
